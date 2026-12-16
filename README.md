@@ -48,3 +48,7 @@ The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assert
 ## Visibility
 
 The first row starts exposed to daylight. A second, dimmer row fades into darkness. The rig queues newly excavated cells and flood-fills connected air, processing up to six cells per tick. Directional masks combine contributions from the four faces of a cell. Sealed chambers cannot illuminate the ground around them. The mask is derived from the cut log on load. Its state never needs a separate save.
+
+## Character animation
+
+Run `python tools/preview.py Miner.html` and open the generated file to review the 19 named character clips, including the future movement poses. See [Miner motion](ART.md#miner-motion) for playback and integration details.

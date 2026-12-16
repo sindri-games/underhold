@@ -33,7 +33,7 @@ jobs:
           python-version: '3.12'
       - run: pip install Pillow==13.0.0
       - run: python -m unittest discover -s tests
-      - run: python tools/scene.py && git diff --exit-code -- mine.scene art/lode.sheet
+      - run: python tools/scene.py && git diff --exit-code -- mine.scene art/lode.sheet art/miner.sheet
 
   play:
     name: Check and play
@@ -89,6 +89,8 @@ jobs:
         run: tools-bin/sindri project check underhold
       - name: Play the scripted runs, extraction and recovery
         run: underhold/tests/play.sh "$PWD/tools-bin/sindri" "$PWD/shots"
+      - name: Verify every miner clip reaches its last frame
+        run: python3 underhold/tests/animations.py "$PWD/tools-bin/sindri"
       - name: Export contains every scene, script and the font
         run: |
           tools-bin/sindri-export underhold "$RUNNER_TEMP/export"

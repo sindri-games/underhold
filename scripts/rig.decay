@@ -42,6 +42,24 @@ script Rig {
     var remaining: number = 0;
     var restored: number = 0;
 
+    // Motion is cosmetic. A new action may interrupt any pose immediately.
+    var pose_time: number = 0;
+    var stride: number = 0;
+
+    fn pose(clip: String, duration: number) {
+        Animation.play(this.entity, clip);
+        pose_time = duration;
+    }
+
+    fn animate(dt: number) {
+        pose_time -= dt;
+        if pose_time <= 0 {
+            stride = 0;
+            if Mine.depth == 0 { Animation.play(this.entity, "idle"); }
+            else { Animation.play(this.entity, "hover"); }
+        }
+    }
+
     fn start() {
         hardware = World.find("hardware");
         shade = World.find("shade");
@@ -180,6 +198,7 @@ script Rig {
         load = 0;
         core = false;
         Mine.recovered += 1;
+        pose("recover", 0.62);
         dock();
         say("Rescued. Cargo lost, relays intact.");
         Audio.play("alarm.wav", 0.7);
@@ -200,6 +219,7 @@ script Rig {
             edit(col, Mine.depth - 1, 9);
             say("Relay online   /   Air and power restored");
         }
+        pose("build", 0.58);
         Save.set_number(SLOT + "bank", Mine.bank);
         Audio.play("dock.wav", 0.6);
     }
@@ -219,12 +239,17 @@ script Rig {
             if tile == 2 || tile == 3 || tile == 6 { cost = 2; }
             if power < cost { say("Low power   /   Retrace your tunnel to refill"); return; }
             if tile >= 4 && tile <= 6 && load >= 6 { say("Hold full   /   Return to surface"); return; }
+            stride = 0;
+            if depth > Mine.depth { pose("drill_down", 0.24 * cost); }
+            else if depth < Mine.depth { pose("drill_up", 0.24 * cost); }
+            else { pose("drill", 0.24 * cost); }
             power -= cost;
             this.particles.emit(12);
             cooldown = 0.24 * cost;
             edit(x, depth - 1, -1);
             if tile == 7 {
                 air -= 12;
+                pose("hurt", 0.34);
                 say("Gas pocket   /   Lost 12s of air");
                 Audio.play("alarm.wav", 0.6);
             } else if tile >= 4 && tile <= 6 {
@@ -233,14 +258,24 @@ script Rig {
                 Audio.play("ore.wav", 0.55);
                 say("Return to refine   +" + ((tile - 3) * 2) + " alloy");
             } else { Audio.play("cut.wav", 0.5); }
+        } else if depth == 0 && Mine.depth > 0 {
+            pose("land", 0.25);
+        } else if depth == 0 {
+            stride += 1;
+            if stride > 3 { pose("run", 0.18); }
+            else { pose("walk", 0.18); }
+        } else {
+            stride = 0;
+            pose("jetpack", 0.18);
         }
         if tile == 8 && Mine.decoded == 0 {
+            pose("scan", 0.8);
             core = true;
             say("Signal captured   /   Bring it to the surface");
         }
         if depth > 0 { open_cell(x, depth - 1); }
-        if x < col { this.transform.scale.x = -1.16; }
-        if x > col { this.transform.scale.x = 1.16; }
+        if x < col { this.transform.scale.x = -1.333333; }
+        if x > col { this.transform.scale.x = 1.333333; }
         col = x;
         Mine.depth = depth;
         if depth == 0 { dock(); }
@@ -295,6 +330,7 @@ script Rig {
     fn update(dt: number) {
         spread_light();
         if restored < Mine.cuts + Mine.relays { restore(); return; }
+        animate(dt);
         remaining -= dt;
         cooldown -= dt;
         if Mine.depth > 0 { air -= dt; }

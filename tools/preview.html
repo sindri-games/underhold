@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Underhold · Miner animations</title>
+<style>
+*{box-sizing:border-box}body{background:#090f1d;color:#edf4ff;font:15px system-ui;margin:auto;padding:4vmin;max-width:1020px}
+header,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #364253;margin-bottom:22px}
+h1{font-size:22px;letter-spacing:.14em}small,output{color:#7cded9;font:14px monospace}
+main{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:22px}
+#stage{background:radial-gradient(ellipse at center,#334359,#101929);position:relative;text-align:center}
+#stage:after{content:"";position:absolute;top:87.5%;height:1px;background:#fcb45266;left:0;right:0}
+canvas{image-rendering:pixelated;vertical-align:middle}#hero{width:min(100%,54vh)}
+button,select{font:inherit;padding:8px 11px;background:#162338;color:inherit;border:1px solid #334259;cursor:pointer;border-radius:4px}
+button:hover,button:focus-visible{border-color:#7cded9}
+button[aria-pressed=true]{color:#101625;background:#ffb456;border-color:#ffb456}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:5px;align-content:start}
+nav button{font-size:14px;text-align:left}
+#strip{display:flex;gap:3px;margin:12px 0;min-height:60px}#strip button{padding:0;min-width:0;flex:1;max-width:78px}
+#strip canvas{width:100%}p{color:#a7b6cb;font-size:14px}
+@media(max-width:750px){main{display:block}nav{grid-template-columns:repeat(3,1fr)}}
+</style>
+<header><h1>UNDERHOLD</h1><small>MINER &nbsp; / &nbsp; 64 × 64 PX</small></header>
+<main><section>
+<div id="stage"><canvas id="hero" width="64" height="64"></canvas></div>
+<div id="strip"></div>
+<div class="row"><button id="toggle">Pause</button><button id="prev" aria-label="Previous frame">←</button><button id="next" aria-label="Next frame">→</button>
+<button id="flip" aria-pressed="false">Mirror</button>
+<select id="speed" aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+<output id="status"></output></div>
+<p>Space to pause. Arrow keys step through frames. One-shot clips replay after a brief hold.</p>
+</section><nav aria-label="Animation clips"></nav></main>
+<script>
+const clips=Object.entries(CLIP_DATA), atlas=new Image(), get=id=>document.getElementById(id);
+let row=0,index=0,playing=true,mirror=false,clock=0,last=0;
+function draw(canvas,i){
+ const ctx=canvas.getContext('2d');
+ ctx.setTransform(mirror?-1:1,0,0,1,mirror?64:0,0);
+ ctx.clearRect(0,0,64,64);
+ ctx.drawImage(atlas,i*64,row*64,64,64,0,0,64,64);
+}
+function show(){
+ const clip=clips[row][1];
+ draw(get('hero'),index);
+ get('status').textContent=(index+1)+' / '+clip.frames.length+' · '+Math.round(1/clip.seconds_per_frame)+' fps';
+ get('toggle').textContent=playing?'Pause':'Play';
+ [...get('strip').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+}
+function step(i){
+ playing=false;clock=0;
+ const n=clips[row][1].frames.length;
+ index=(i+n)%n;show();
+}
+function select(r){
+ row=r;index=0;clock=0;
+ document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===row));
+ get('strip').replaceChildren();
+ clips[row][1].frames.forEach((key,i)=>{
+  let b=document.createElement('button'),c=document.createElement('canvas');
+  c.width=c.height=64;draw(c,i);b.append(c);b.onclick=()=>step(i);
+  b.setAttribute('aria-label',key);get('strip').append(b);
+ });
+ show();
+}
+function tick(t){
+ const clip=clips[row][1],n=clip.frames.length;
+ if(playing){
+  clock+=Math.min(100,t-last)*Number(get('speed').value)/1000;
+  let interval=clip.seconds_per_frame+(!clip.looping&&index===n-1 ? .48 : 0);
+  if(clock>=interval){clock-=interval;index=(index+1)%n;show()}
+ }
+ last=t;requestAnimationFrame(tick);
+}
+atlas.onload=()=>{
+ clips.forEach(([name],i)=>{
+  const b=document.createElement('button');
+  b.textContent=name[0].toUpperCase()+name.slice(1).replace('_',' ');
+  b.onclick=()=>select(i);document.querySelector('nav').append(b);
+ });
+ get('toggle').onclick=()=>{playing=!playing;show()};
+ get('prev').onclick=()=>step(index-1);
+ get('next').onclick=()=>step(index+1);
+ get('flip').onclick=()=>{
+  mirror=!mirror;get('flip').setAttribute('aria-pressed',mirror);
+  document.querySelectorAll('#strip canvas').forEach(draw);show();
+ };
+ document.onkeydown=e=>{
+  if(e.target.tagName==='SELECT')return;
+  if(e.code==='Space'){e.preventDefault();get('toggle').click()}
+  if(e.code==='ArrowRight')step(index+1);
+  if(e.code==='ArrowLeft')step(index-1);
+ };
+ select(0);requestAnimationFrame(tick);
+};
+atlas.src='data:image/png;base64,ATLAS_DATA';
+</script></html>

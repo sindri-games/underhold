@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments
+    from . import shadows, instruments, miner
 else:
-    import shadows, instruments
+    import shadows, instruments, miner
 from PIL import Image
 
 SEED = 731
@@ -200,7 +200,7 @@ def scene():
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
         ("glow", 20.5, 0.5, 5, 5, 3),
-        ("rig", 20.5, 0.5, 1.16, 1.12, 4),
+        ("rig", 20.5, 0.5, 1.333333, 1.333333, 4),
     ]:
         add(
             name,
@@ -212,7 +212,7 @@ def scene():
                 "sindri.sprite": dict(
                     tint=[1, 1, 1, 1],
                     texture=(
-                        "art/equipment.png#pilot"
+                        "art/miner.png#idle-0"
                         if name == "rig"
                         else "art/" + name + ".png"
                     ),
@@ -220,6 +220,7 @@ def scene():
                 )
             },
         )
+    entities[-1]["components"]["sindri.animation.sprite"] = miner.bake()
     entities[-1]["components"]["sindri.script"] = dict(
         source="scripts/rig.decay", script="Rig", properties={}
     )
