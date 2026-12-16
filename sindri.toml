@@ -1,0 +1,6 @@
+format_version = 1
+[project]
+name = "Underhold"
+main_scene = "mine.scene"
+[assets]
+include = ["ui.weave", "fonts/Fonts-OFL.txt", "cut.wav", "ore.wav", "dock.wav", "alarm.wav"]

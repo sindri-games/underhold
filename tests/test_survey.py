@@ -1,0 +1,24 @@
+import json
+import unittest
+from pathlib import Path
+
+from tools.scene import DEPTH, NAMES, SEED, WIDTH, survey
+
+
+class Survey(unittest.TestCase):
+    def test_baked_map(self):
+        scene = json.loads(Path("mine.scene").read_text())
+        rock = next(e for e in scene["entities"] if e["id"] == "rock")
+        grid = rock["components"]["sindri.tilemap"]
+        self.assertEqual(grid["tiles"], survey(SEED))
+        self.assertEqual(grid["palette"], NAMES)
+        self.assertNotEqual(survey(SEED), survey(SEED + 1))
+
+    def test_landing_and_signal(self):
+        for seed in range(100):
+            cells = survey(seed)
+            self.assertEqual(len(cells), WIDTH * DEPTH)
+            self.assertEqual(cells[20::WIDTH][:4], [0, 4, 0, 5])
+            self.assertTrue(all(tile is None or tile < 8 for tile in cells))
+            self.assertIsNone(cells[39 * WIDTH + 20])
+            self.assertNotIn(9, cells)

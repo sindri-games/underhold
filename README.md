@@ -1,1 +1,50 @@
-# underhold
+# Underhold
+
+A single-player extraction game for Sindri. Survey 731 is a short playable prototype. Find the gold signal at **X 0, depth 40 m** and carry it back to daylight.
+
+## First shift
+
+Hold **S** to cut straight down four metres. Copper and quartz fill the hold. Hold **W** to fly home and automatically refine them for six alloy. Any point on the surface connects to the station.
+
+- Use **WASD** or hold the left mouse button toward a destination. Your hover rig can retrace a tunnel even with an empty cell.
+- Orange copper, cyan quartz and violet crystals refine into 2, 4 and 6 alloy. Your hold fits six deposits. Red vents cost 12 seconds of air.
+- **B** at the surface buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Cross it to refill. Deeper basalt costs two units of power per cut.
+- **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. Your tunnels, relays, purchases and bank survive.
+- **L** at the station reloads the survey. Closing the game abandons the current sortie. You resume at the surface.
+
+## Run locally
+
+Use sibling checkouts and the Rust toolchain declared by Sindri. Linux builds need pkg-config, ALSA and libudev development packages. Captures need a Vulkan driver such as Mesa lavapipe.
+
+```sh
+git clone https://github.com/vardirhq/sindri-engine ../sindri-engine
+git -C ../sindri-engine checkout "$(cat .sindri-engine)"
+(cd ../sindri-engine && cargo build -p sindri-player -p sindri-cli -p decay-lsp -p sindri-export --bin sindri-player --bin sindri --bin decay-lsp --bin sindri-export)
+../sindri-engine/target/debug/sindri-player .
+```
+
+The Linux CI archive contains the player and game together. Extract it and run `./sindri-player underhold`. For the WebGPU archive, extract its contents into a directory named `underhold` and serve the parent on localhost. Visit `/underhold/` in a WebGPU browser.
+
+## Develop and verify
+
+```sh
+python -m pip install Pillow==13.0.0
+python tools/scene.py
+python -m unittest discover -s tests
+../sindri-engine/target/debug/decay-lsp --check .
+../sindri-engine/target/debug/sindri project check .
+tests/play.sh
+```
+
+The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through a descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
+
+## Architecture
+
+- [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. The rig moves one cardinal step per timed action and interpolates its position separately. No terrain bodies or per-cell entities are needed.
+- [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
+- Sindri Save keys under `underhold.731.v1.` record the bank, tank, decoded signal, counts and an ordered edit log. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
+- This first slice has a single baked seed, two geological bands, one equipment purchase and self-powered relays. There are no power grids, lifts, creatures, seed chooser or Android controls yet. The complete public demo is a later milestone.
+
+## Visibility
+
+The first row starts exposed to daylight. A second, dimmer row fades into darkness. The rig queues newly excavated cells and flood-fills connected air, processing up to six cells per tick. Directional masks combine contributions from the four faces of a cell. Sealed chambers cannot illuminate the ground around them. The mask is derived from the cut log on load. Its state never needs a separate save.

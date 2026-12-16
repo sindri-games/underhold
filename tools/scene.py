@@ -1,0 +1,313 @@
+"""Bake the finite survey, art and sound. Changes to geology require a save migration."""
+
+import json
+import math
+import random
+import struct
+import wave
+from pathlib import Path
+
+if __package__:
+    from . import shadows, instruments
+else:
+    import shadows, instruments
+from PIL import Image
+
+SEED = 731
+WIDTH, DEPTH = 41, 48
+NAMES = "shale fault basalt seam copper quartz bloom gas".split()
+
+
+def survey(seed):
+    rng = random.Random(seed)
+    cells = []
+    for y in range(DEPTH):
+        for x in range(WIDTH):
+            rock = rng.randrange(2) + 2 * (y >= 18)
+            roll = rng.random()
+            if y > 4 and roll < 0.035:
+                rock = 7
+            elif roll < 0.16:
+                rock = rng.randint(4, 5 + (y >= 18))
+            cells.append(rock)
+    for _ in range(32):
+        x, y = rng.randrange(3, WIDTH - 3), rng.randrange(4, DEPTH - 2)
+        for dx in range(-2, 3):
+            for dy in range(-1, 2):
+                if dx * dx + 3 * dy * dy <= 5:
+                    cells[(y + dy) * WIDTH + x + dx] = None
+    for y, tile in enumerate([0, 4, 0, 5, None, None, 4, 0, 0, 7]):
+        cells[y * WIDTH + 20] = tile
+    cells[39 * WIDTH + 20] = None
+    return cells
+
+
+def art():
+    instruments.bake()
+    for asset, columns, rows, names in [
+        ("equipment", 3, 1, ["pilot", "relay", "signal"]),
+        (
+            "lode",
+            4,
+            2,
+            ["shale", "fault", "copper", "quartz", "basalt", "seam", "bloom", "gas"],
+        ),
+    ]:
+        Path(f"art/{asset}.sheet").write_text(
+            json.dumps(
+                dict(
+                    format_version=1,
+                    anchor="center",
+                    grid=dict(columns=columns, rows=rows, names=names),
+                )
+            )
+        )
+    Image.new("RGBA", (2, 2), "white").save("art/grit.png")
+    Image.new("RGB", (2, 2), "#050812").save("art/bedrock.png")
+    glow = Image.new("RGBA", (96, 96))
+    for y in range(96):
+        for x in range(96):
+            glow.putpixel(
+                (x, y),
+                (
+                    255,
+                    182,
+                    79,
+                    int(90 * max(0, 1 - math.hypot(x - 48, y - 48) / 48) ** 2),
+                ),
+            )
+    glow.save("art/glow.png")
+
+
+def sounds():
+    # Damped partials give the auger, scanner, dock and pressure warning
+    # distinct attacks. Seed the grit as well as the survey.
+    tones = {
+        "cut": [(0, 94, 0.09), (0.025, 145, 0.08), (0.078, 61, 0.13)],
+        "ore": [(0, 659, 0.13), (0.055, 988, 0.14), (0.11, 1318, 0.22)],
+        "dock": [(0, 220, 0.32), (0.09, 330, 0.31), (0.18, 440, 0.48)],
+        "alarm": [(0, 311, 0.18), (0.19, 233, 0.26)],
+    }
+    for name, notes in tones.items():
+        rng = random.Random(3)
+        samples = bytearray()
+        for n in range(int(22050 * max(t + d for t, _, d in notes))):
+            v = 0
+            for start, freq, duration in notes:
+                t = n / 22050 - start
+                if 0 <= t < duration:
+                    phase = math.tau * t * freq
+                    attack = min(1, t * 550)
+                    tone = math.sin(phase) + 0.23 * math.sin(2.01 * phase)
+                    if name == "cut":
+                        tone += rng.uniform(-1, 1) * 0.88
+                    v += tone * attack * (1 - t / duration) ** 2
+            samples.extend(struct.pack("<h", int(8800 * v)))
+        with wave.open(name + ".wav", "wb") as w:
+            w.setparams((1, 2, 22050, 0, "NONE", ""))
+            w.writeframes(samples)
+
+
+def scene():
+    entities = []
+
+    def add(name, x, y, w, h, components):
+        entities.append(
+            dict(
+                id=name,
+                name=name,
+                transform_3d=dict(
+                    position=[x, y, 10 if name == "camera" else 0],
+                    rotation=[0, 0, 0, 1],
+                    scale=[w, h, 1],
+                ),
+                components=components,
+            )
+        )
+
+    add(
+        "camera",
+        20.5,
+        0.5,
+        1,
+        1,
+        {
+            "sindri.camera": dict(
+                projection="orthographic",
+                vertical_size=12,
+                near=0.1,
+                far=100,
+                fit="height",
+            )
+        },
+    )
+    add(
+        "rock",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/lode.png",
+                palette=NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=survey(SEED),
+                layer=0,
+            )
+        },
+    )
+    equipment = [None] * (WIDTH * DEPTH)
+    equipment[39 * WIDTH + 20] = 1
+    add(
+        "hardware",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/equipment.png",
+                palette=["relay", "signal"],
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=equipment,
+                layer=1,
+            )
+        },
+    )
+    shadows.bake()
+    add(
+        "shade",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/shade.png",
+                palette=shadows.MASKS,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=[1] * WIDTH + [17] * WIDTH + [0] * (WIDTH * (DEPTH - 2)),
+                layer=2,
+            )
+        },
+    )
+    for name, x, y, w, h, layer in [
+        ("station", 20.5, 2.56, 22.5, 8.05, -6),
+        ("rift", 20.5, -8, 30, 16, -5),
+        ("bedrock", 20.5, -54, 80, 12, -1),
+        ("glow", 20.5, 0.5, 5, 5, 3),
+        ("rig", 20.5, 0.5, 1.16, 1.12, 4),
+    ]:
+        add(
+            name,
+            x,
+            y,
+            w,
+            h,
+            {
+                "sindri.sprite": dict(
+                    tint=[1, 1, 1, 1],
+                    texture=(
+                        "art/equipment.png#pilot"
+                        if name == "rig"
+                        else "art/" + name + ".png"
+                    ),
+                    layer=layer,
+                )
+            },
+        )
+    entities[-1]["components"]["sindri.script"] = dict(
+        source="scripts/rig.decay", script="Rig", properties={}
+    )
+    entities[-1]["components"]["sindri.particles"] = dict(
+        texture="art/grit.png",
+        playing=False,
+        rate=0,
+        max=64,
+        lifetime=0.34,
+        speed=4,
+        speed_spread=1,
+        direction=90,
+        spread=280,
+        gravity=[0, -16],
+        size=0.11,
+        size_end=0.02,
+        colors=[[1, 0.82, 0.37, 1], [0.87, 0.33, 0.12, 0]],
+        space="world",
+        layer=5,
+    )
+
+    for side, sign, label in [("bottom_left", 1, "air"), ("bottom_right", -1, "cargo")]:
+        for part, y, w, h, layer in [
+            ("panel", 0.187, 0.8, 0.296, 90),
+            ("meter", 0.271, 0.667, 0.022, 91),
+        ]:
+            name = label + "-" + part
+            add(
+                name,
+                sign * 0.44,
+                y,
+                w,
+                h,
+                {
+                    "sindri.ui.image": dict(
+                        texture="art/" + name + ".png", layer=layer, anchor=side
+                    )
+                },
+            )
+    add(
+        "readout",
+        0,
+        0.155,
+        1.83,
+        0.254,
+        {
+            "sindri.ui.shape": dict(
+                kind="rect", anchor="bottom", layer=89, fill=[0.002, 0.004, 0.012, 0.92]
+            )
+        },
+    )
+    for name, anchor, x, y in [
+        ("telemetry", "bottom_left", 0.11, 0.154),
+        ("charge", "bottom_left", 0.11, 0.079),
+        ("hold", "bottom_right", -0.11, 0.154),
+        ("bank", "bottom_right", -0.11, 0.079),
+        ("guide", "bottom", 0, 0.156),
+        ("hint", "bottom", 0, 0.06),
+    ]:
+        add(
+            name,
+            x,
+            y,
+            1,
+            1,
+            {
+                "sindri.ui.text": dict(
+                    text="",
+                    anchor=anchor,
+                    font="fonts/ChakraPetch-Bold.ttf",
+                    font_size=0.036,
+                    line_height=0.045,
+                    layer=100,
+                    shadow=dict(offset=[0, -0.003], color=[0, 0, 0, 1], softness=0.002),
+                ),
+                "weave.style": dict(classes=[name]),
+            },
+        )
+    Path("mine.scene").write_text(
+        json.dumps(
+            dict(format_version=10, metadata=dict(name="Underhold"), entities=entities),
+            indent=2,
+        )
+        + "\n"
+    )
+
+
+if __name__ == "__main__":
+    art()
+    sounds()
+    scene()

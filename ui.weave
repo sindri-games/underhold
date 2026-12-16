@@ -1,0 +1,6 @@
+.telemetry { color: #7ff7e6; font-size: 3.6vh; letter-spacing: 1px; }
+.hold { color: #ffb860; font-size: 3.6vh; letter-spacing: 1px; }
+.charge { color: #c1d4e9; font-size: 2.6vh; letter-spacing: 1px; }
+.bank { color: #c1d4e9; font-size: 2.6vh; letter-spacing: 1px; }
+.guide { color: #ffdcac; font-size: 3vh; letter-spacing: 2px; }
+.hint { color: #b7c5dc; font-size: 2.7vh; }
