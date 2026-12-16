@@ -4,9 +4,11 @@ A single-player extraction game for Sindri. Survey 731 is a short playable proto
 
 ## First shift
 
-Hold **S** to cut straight down four metres. Copper and quartz fill the hold. Hold **W** to fly home and automatically refine them for six alloy. Any point on the surface connects to the station.
+Hold **S** until you cut the quartz at four metres. Release it and fall into the cave below. Hold **W** to fly home and automatically refine them for six alloy. Any point on the surface connects to the station.
 
-- Use **WASD** or hold the left mouse button toward a destination. Your hover rig can retrace a tunnel even with an empty cell.
+- Run with **A/D**. Tap **Space** for a short hop or hold it for a higher jump. Press toward a wall while falling to slide, then press **Space** to kick away.
+- **S** drops through the station apron and drills down. Hold **F** to drill in the facing direction or **W + F** to cut overhead. Holding the left mouse button moves and drills toward the pointer.
+- Hold **W** to jet up a shaft. The ascent jets work even when the drill battery is empty. The apron catches you on the way back down.
 - Orange copper, cyan quartz and violet crystals refine into 2, 4 and 6 alloy. Your hold fits six deposits. Red vents cost 12 seconds of air.
 - **B** at the surface buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Cross it to refill. Deeper basalt costs two units of power per cut.
 - **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. Your tunnels, relays, purchases and bank survive.
@@ -40,7 +42,7 @@ The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assert
 
 ## Architecture
 
-- [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. The rig moves one cardinal step per timed action and interpolates its position separately. No terrain bodies or per-cell entities are needed.
+- [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. Sindri merges solid tiles into collision shapes. The Character 2D controller sweeps the miner against the changing rock, one-way apron and fixed boundaries. Decay integrates gravity and acceleration at the engine simulation step, reads contacts and requests displacement. Grid coordinates drive mining and triggers. Jump requests buffer for 120 ms and remain available for 100 ms after leaving a ledge.
 - [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
 - Sindri Save keys under `underhold.731.v1.` record the bank, tank, decoded signal, counts and an ordered edit log. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
 - This first slice has a single baked seed, two geological bands, one equipment purchase and self-powered relays. There are no power grids, lifts, creatures, seed chooser or Android controls yet. The complete public demo is a later milestone.

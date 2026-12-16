@@ -158,6 +158,29 @@ def scene():
             )
         },
     )
+    entities[-1]["components"]["sindri.physics2d.tilemap_collider"] = {}
+
+    def collider(w, h, offset=0):
+        return {
+            "sindri.physics2d.collider": dict(
+                pieces=[
+                    dict(
+                        shape=dict(shape="box", half_extents=[w, h]),
+                        offset=[0, offset],
+                        friction=0,
+                        rotation=0, sensor=False, layers=dict(memberships=1,filter=4294967295),restitution=0,
+                    )
+                ]
+            )
+        }
+
+    # The station apron catches a returning miner above an open shaft.
+    deck = collider(WIDTH / 2, 0.05)
+    deck["sindri.physics2d.one_way"] = dict(normal=[0, 1], angle=0.7853982)
+    add("apron", WIDTH / 2, -0.05, 1, 1, deck)
+    add("bottom", WIDTH / 2, -DEPTH - 0.5, 1, 1, collider(WIDTH / 2, 0.5))
+    for name, x in [("west", -0.5), ("east", WIDTH + 0.5)]:
+        add(name, x, -20, 1, 1, collider(0.5, 32))
     equipment = [None] * (WIDTH * DEPTH)
     equipment[39 * WIDTH + 20] = 1
     add(
@@ -221,6 +244,19 @@ def scene():
             },
         )
     entities[-1]["components"]["sindri.animation.sprite"] = miner.bake()
+    rig = entities[-1]
+    rig["transform_3d"]["scale"] = [1, 1, 1]
+    rig["components"]["sindri.sprite"]["size"] = [4 / 3, 4 / 3]
+    rig["components"].update(collider(0.30, 0.44, -0.05))
+    rig["components"]["sindri.physics2d.character"] = dict(
+        skin=0.01,
+        max_iterations=8,
+        up=[0, 1],
+        max_slope_angle=0.7853982,
+        snap_distance=0.03,
+        step_height=0,
+        carry_platforms=False,
+    )
     entities[-1]["components"]["sindri.script"] = dict(
         source="scripts/rig.decay", script="Rig", properties={}
     )

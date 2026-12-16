@@ -2042,6 +2042,210 @@
             2
           ],
           "layer": 0
+        },
+        "sindri.physics2d.tilemap_collider": {}
+      }
+    },
+    {
+      "id": "apron",
+      "name": "apron",
+      "transform_3d": {
+        "position": [
+          20.5,
+          -0.05,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.physics2d.collider": {
+          "pieces": [
+            {
+              "shape": {
+                "shape": "box",
+                "half_extents": [
+                  20.5,
+                  0.05
+                ]
+              },
+              "offset": [
+                0,
+                0
+              ],
+              "friction": 0,
+              "rotation": 0,
+              "sensor": false,
+              "layers": {
+                "memberships": 1,
+                "filter": 4294967295
+              },
+              "restitution": 0
+            }
+          ]
+        },
+        "sindri.physics2d.one_way": {
+          "normal": [
+            0,
+            1
+          ],
+          "angle": 0.7853982
+        }
+      }
+    },
+    {
+      "id": "bottom",
+      "name": "bottom",
+      "transform_3d": {
+        "position": [
+          20.5,
+          -48.5,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.physics2d.collider": {
+          "pieces": [
+            {
+              "shape": {
+                "shape": "box",
+                "half_extents": [
+                  20.5,
+                  0.5
+                ]
+              },
+              "offset": [
+                0,
+                0
+              ],
+              "friction": 0,
+              "rotation": 0,
+              "sensor": false,
+              "layers": {
+                "memberships": 1,
+                "filter": 4294967295
+              },
+              "restitution": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "west",
+      "name": "west",
+      "transform_3d": {
+        "position": [
+          -0.5,
+          -20,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.physics2d.collider": {
+          "pieces": [
+            {
+              "shape": {
+                "shape": "box",
+                "half_extents": [
+                  0.5,
+                  32
+                ]
+              },
+              "offset": [
+                0,
+                0
+              ],
+              "friction": 0,
+              "rotation": 0,
+              "sensor": false,
+              "layers": {
+                "memberships": 1,
+                "filter": 4294967295
+              },
+              "restitution": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "east",
+      "name": "east",
+      "transform_3d": {
+        "position": [
+          41.5,
+          -20,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.physics2d.collider": {
+          "pieces": [
+            {
+              "shape": {
+                "shape": "box",
+                "half_extents": [
+                  0.5,
+                  32
+                ]
+              },
+              "offset": [
+                0,
+                0
+              ],
+              "friction": 0,
+              "rotation": 0,
+              "sensor": false,
+              "layers": {
+                "memberships": 1,
+                "filter": 4294967295
+              },
+              "restitution": 0
+            }
+          ]
         }
       }
     },
@@ -6235,8 +6439,8 @@
           1
         ],
         "scale": [
-          1.333333,
-          1.333333,
+          1,
+          1,
           1
         ]
       },
@@ -6249,7 +6453,11 @@
             1
           ],
           "texture": "art/miner.png#idle-0",
-          "layer": 4
+          "layer": 4,
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ]
         },
         "sindri.animation.sprite": {
           "playing": "idle",
@@ -6499,6 +6707,43 @@
               "looping": false
             }
           }
+        },
+        "sindri.physics2d.collider": {
+          "pieces": [
+            {
+              "shape": {
+                "shape": "box",
+                "half_extents": [
+                  0.3,
+                  0.44
+                ]
+              },
+              "offset": [
+                0,
+                -0.05
+              ],
+              "friction": 0,
+              "rotation": 0,
+              "sensor": false,
+              "layers": {
+                "memberships": 1,
+                "filter": 4294967295
+              },
+              "restitution": 0
+            }
+          ]
+        },
+        "sindri.physics2d.character": {
+          "skin": 0.01,
+          "max_iterations": 8,
+          "up": [
+            0,
+            1
+          ],
+          "max_slope_angle": 0.7853982,
+          "snap_distance": 0.03,
+          "step_height": 0,
+          "carry_platforms": false
         },
         "sindri.script": {
           "source": "scripts/rig.decay",
