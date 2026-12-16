@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Plays Underhold headless through the pinned engine's `sindri play run` and
+# fails if any run misses what it expects. Each run starts its scene fresh.
+#
+#   tests/play.sh [path/to/sindri] [shots-dir]
+#
+# Run from anywhere; the engine is expected as a sibling checkout.
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")/.." && pwd)"
+sindri="${1:-$here/../sindri-engine/target/debug/sindri}"
+shots="${2:-$here/tests/shots}"
+mkdir -p "$shots"
+failed=0
+
+run() {
+    local name="$1" scene="$2" steps="$3"
+    local slug="${name%%:*}"
+    slug="${slug// /-}"
+    echo "== $name"
+    # Pictures from `shot` steps are named after the run.
+    steps="${steps//shot:/shot:$slug-}"
+    steps="$(sed -E "s/(^| )shot( |$)/\1shot:$slug\2/g" <<<"$steps")"
+    if ! "$sindri" play run "$here" --scene "$scene" --track rig --shots "$shots" \
+        --size 960x540 --steps "$steps"; then
+        echo "FAILED: $name"
+        failed=1
+    fi
+}
+
+run "extract" mine.scene \
+  "wait:0.2 shot:pad hold:S wait:0.85 release:S wait:0.3 expect:Mine.depth=6 expect:Mine.cargo=6 shot:shaft hold:W wait:1 release:W expect:Mine.bank=6 expect:Mine.cargo=0 key:B wait:0.2 expect:Mine.tank=1 key:L wait:0.5 expect:Mine.bank=2 expect:Mine.tank=1 expect:Mine.cuts=4 hold:S wait:0.41 release:S wait:0.5 expect:Mine.depth=6 expect:Mine.cargo=0"
+run "rescue" mine.scene \
+  "wait:0.2 hold:S wait:0.35 release:S expect:Mine.cargo=2 key:R wait:0.3 expect:Mine.recovered=1 expect:Mine.bank=0 expect:Mine.cargo=0 expect:Mine.cuts=2"
+run "relay" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 shot:relay hold:W wait:1 release:W key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 shot:restored"
+run "signal" mine.scene \
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+run "jump" mine.scene \
+  "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
+run "short hop" mine.scene \
+  "wait:0.3 key:Space wait:0.13 expect:rig.y>0.7 expect:rig.y<1.3 wait:0.6 expect:rig.y<0.53"
+run "wall kick" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.8 hold:D wait:0.4 expect:rig.x<20.75 hold:Space wait:0.22 release:Space wait:0.15 key:Space wait:0.1 expect:Mine.kicks=1 expect:rig.x<20.5 shot:kick"
+run "lateral cut" mine.scene \
+  "wait:0.2 hold:S wait:1 release:S wait:0.6 hold:D hold:F wait:1 release:D release:F expect:rig.x>23 expect:Mine.cuts>4"
+run "empty battery" mine.scene \
+  "wait:0.2 hold:S wait:0.36 release:S wait:0.5 hold:D hold:F wait:7 release:D release:F wait:0.5 expect:Mine.battery=0 hold:A wait:4 release:A wait:0.3 hold:W wait:1.5 release:W wait:1 expect:Mine.depth=0 expect:Mine.bank=10 expect:Mine.battery=18"
+exit "$failed"

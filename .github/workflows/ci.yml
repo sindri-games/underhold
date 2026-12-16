@@ -1,0 +1,240 @@
+name: Underhold
+
+# Underhold builds against one pinned Sindri commit (`.sindri-engine`). The
+# engine's tools and browser player are compiled once per pin and cached, so a
+# change to the game alone never waits on an engine build. Bump the pin
+# deliberately, in its own pull request, and fix what the new engine breaks
+# there.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: underhold-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  survey:
+    name: Verify generated survey
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install Pillow==13.0.0
+      - run: python -m unittest discover -s tests
+      - run: python tools/scene.py && git diff --exit-code -- mine.scene art/lode.sheet art/miner.sheet
+
+  play:
+    name: Check and play
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Underhold
+        uses: actions/checkout@v4
+        with:
+          path: underhold
+      - name: Read the engine pin
+        id: pin
+        run: echo "sha=$(tr -d '\r\n' < underhold/.sindri-engine)" >> "$GITHUB_OUTPUT"
+      # Restored here and saved as soon as they are built (below), so a
+      # failing check later in the job never throws a build away.
+      - name: Restore engine tools for this pin
+        id: tools
+        uses: actions/cache/restore@v4
+        with:
+          path: tools-bin
+          key: sindri-tools-v1-${{ runner.os }}-${{ steps.pin.outputs.sha }}
+      # Software Vulkan lets headless play take its pictures without a GPU.
+      - name: Install Linux libraries (audio, input, software Vulkan)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev pkg-config libvulkan1 mesa-vulkan-drivers
+      - name: Check out pinned Sindri
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: vardirhq/sindri-engine
+          ref: ${{ steps.pin.outputs.sha }}
+          path: sindri-engine
+      - name: Install Rust
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@1.95.0
+      - name: Build sindri, decay-lsp and sindri-export
+        if: steps.tools.outputs.cache-hit != 'true'
+        working-directory: sindri-engine
+        run: |
+          cargo build --release -p sindri-cli -p decay-lsp -p sindri-export -p sindri-player --bin sindri-player --bin sindri --bin decay-lsp --bin sindri-export
+          mkdir -p ../tools-bin
+          cp target/release/sindri-player target/release/sindri target/release/decay-lsp target/release/sindri-export ../tools-bin/
+      - name: Save engine tools for this pin
+        if: steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: tools-bin
+          key: ${{ steps.tools.outputs.cache-primary-key }}
+      - name: Check Decay scripts
+        run: tools-bin/decay-lsp --check underhold
+      - name: Check the project
+        run: tools-bin/sindri project check underhold
+      - name: Play the scripted runs, extraction and recovery
+        run: underhold/tests/play.sh "$PWD/tools-bin/sindri" "$PWD/shots"
+      - name: Verify every miner clip reaches its last frame
+        run: python3 underhold/tests/animations.py "$PWD/tools-bin/sindri"
+      - name: Export contains every scene, script and the font
+        run: |
+          tools-bin/sindri-export underhold "$RUNNER_TEMP/export"
+          test -s "$RUNNER_TEMP/export/index.html"
+          find "$RUNNER_TEMP/export/assets" -name rig.decay -print -quit | grep -q .
+      - name: Package Linux player and game
+        run: |
+          mkdir -p linux
+          cp tools-bin/sindri-player linux/
+          git -C underhold archive --prefix=underhold/ HEAD | tar -x -C linux
+          tar czf underhold-linux.tar.gz -C linux .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: underhold-linux
+          path: underhold-linux.tar.gz
+      - name: Upload pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: underhold-shots-${{ github.run_id }}
+          path: shots
+          if-no-files-found: warn
+
+  web:
+    name: Browser build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: survey
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out Underhold
+        uses: actions/checkout@v4
+        with:
+          path: underhold
+      - name: Read the engine pin
+        id: pin
+        run: echo "sha=$(tr -d '\r\n' < underhold/.sindri-engine)" >> "$GITHUB_OUTPUT"
+      - name: Check out pinned Sindri
+        uses: actions/checkout@v4
+        with:
+          repository: vardirhq/sindri-engine
+          ref: ${{ steps.pin.outputs.sha }}
+          path: sindri-engine
+      - name: Restore browser player and exporter for this pin
+        id: player
+        uses: actions/cache/restore@v4
+        with:
+          path: sindri-engine/cached-player
+          key: sindri-web-v1-${{ runner.os }}-${{ steps.pin.outputs.sha }}
+      - name: Install Rust and the WASM target
+        if: steps.player.outputs.cache-hit != 'true'
+        uses: dtolnay/rust-toolchain@1.95.0
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install Linux libraries
+        if: steps.player.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev pkg-config
+      - name: Build the browser player and exporter
+        if: steps.player.outputs.cache-hit != 'true'
+        working-directory: sindri-engine
+        shell: bash
+        run: |
+          cargo build --release -p sindri-player --lib --target wasm32-unknown-unknown
+          cargo build --release -p sindri-export --bin sindri-export
+          version=$(awk '/name = "wasm-bindgen"/ { found=1; next } found && /^version = / { gsub(/"/, "", $3); print $3; exit }' Cargo.lock)
+          test -n "$version"
+          cargo install wasm-bindgen-cli --version "$version" --locked
+          mkdir -p cached-player
+          wasm-bindgen target/wasm32-unknown-unknown/release/sindri_player.wasm --target web --out-dir cached-player --out-name sindri_player
+          cp target/release/sindri-export cached-player/
+      - name: Save browser player and exporter for this pin
+        if: steps.player.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: sindri-engine/cached-player
+          key: ${{ steps.player.outputs.cache-primary-key }}
+      - name: Export Underhold
+        run: sindri-engine/cached-player/sindri-export underhold "$RUNNER_TEMP/web" --base /underhold/ --build-id "${GITHUB_SHA::7}"
+      - name: Add the player
+        run: |
+          mkdir -p "$RUNNER_TEMP/web/pkg"
+          cp sindri-engine/cached-player/sindri_player.js sindri-engine/cached-player/sindri_player_bg.wasm "$RUNNER_TEMP/web/pkg/"
+          touch "$RUNNER_TEMP/web/.nojekyll"
+          test -s "$RUNNER_TEMP/web/index.html"
+          grep -q '/underhold/' "$RUNNER_TEMP/web/index.html"
+      - name: Upload the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: underhold-web-${{ github.run_id }}
+          path: ${{ runner.temp }}/web
+      - name: Play the export in Chromium
+        run: |
+          # WebGPU here runs on Mesa's software Vulkan (lavapipe). Without it
+          # Chromium finds no usable adapter and the game cannot start.
+          # The package list is refreshed here too: with the player cached, no
+          # earlier step has done it, and a stale list names packages that are gone.
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libvulkan1 mesa-vulkan-drivers
+          export VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n 1)"
+          test -f "$VK_ICD_FILENAMES"
+          npm ci --prefix underhold/tests/web --no-audit --no-fund
+          (cd underhold/tests/web && npx playwright install --with-deps chromium)
+          mkdir -p "$RUNNER_TEMP/site"
+          ln -s "$RUNNER_TEMP/web" "$RUNNER_TEMP/site/underhold"
+          python3 -m http.server 4173 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/server.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          CAPTURE_DIR="$RUNNER_TEMP/captures" \
+            xvfb-run -a -s "-screen 0 1280x720x24" node underhold/tests/web/play.mjs
+      - name: Upload browser pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: underhold-browser-${{ github.run_id }}
+          path: ${{ runner.temp }}/captures
+          if-no-files-found: warn
+      - name: Configure Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Upload Pages artifact
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/web
+
+  deploy:
+    name: Publish to GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [web, play]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

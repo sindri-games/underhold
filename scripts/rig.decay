@@ -1,0 +1,431 @@
+// One depth unit is one cell. Row zero starts immediately below the apron.
+state Mine {
+    var depth: number = 0;
+    var cargo: number = 0;
+    var bank: number = 0;
+    var cuts: number = 0;
+    var tank: number = 0;
+    var relays: number = 0;
+    var recovered: number = 0;
+    var kicks: number = 0;
+    var battery: number = 18;
+    var decoded: number = 0;
+}
+
+const SLOT: String = "underhold.731.v1.";
+const WIDTH: number = 41;
+const HEIGHT: number = 48;
+
+script Rig {
+    var rock: Entity = null;
+    var hardware: Entity = null;
+    var shade: Entity = null;
+    var frontier: List<number> = [];
+    var rift: Entity = null;
+    var air_meter: Entity = null;
+    var cargo_meter: Entity = null;
+    var pulse: number = 0;
+    var station: Entity = null;
+    var charge: Entity = null;
+    var hold: Entity = null;
+    var bank: Entity = null;
+    var camera: Entity = null;
+    var lamp: Entity = null;
+    var telemetry: Entity = null;
+    var hint: Entity = null;
+    var guide: Entity = null;
+    var col: number = 20;
+    var air: number = 45;
+    var power: number = 18;
+    var load: number = 0;
+    var core: bool = false;
+    var cooldown: number = 0;
+    var notice: String = "";
+    var remaining: number = 0;
+    var restored: number = 0;
+
+    // Motion is cosmetic. A new action may interrupt any pose immediately.
+    var pose_time: number = 0;
+    var vx: number = 0;
+    var vy: number = 0;
+    var grounded: bool = false;
+    var grace: number = 0;
+    var buffered: number = 0;
+    var lock: number = 0;
+    var wall: number = 0;
+    var thrust: bool = false;
+    var facing: number = 1;
+
+    fn pose(clip: String, duration: number) {
+        Animation.play(this.entity, clip);
+        pose_time = duration;
+    }
+
+    fn animate(dt: number) {
+        pose_time -= dt;
+        if pose_time <= 0 {
+            var clip = "idle";
+            if !grounded {
+                clip = "fall";
+                if vy > 0 { clip = "jump"; }
+                if wall != 0 && vy < 0 { clip = "wall_slide"; }
+                if thrust { clip = "jetpack"; }
+            } else if abs(vx) > 3 { clip = "run"; }
+            else if abs(vx) > 0.1 { clip = "walk"; }
+            Animation.play(this.entity, clip);
+        }
+    }
+
+    fn start() {
+        hardware = World.find("hardware");
+        shade = World.find("shade");
+        rock = World.find("rock");
+        rift = World.find("rift");
+        air_meter = World.find("air-meter");
+        cargo_meter = World.find("cargo-meter");
+        station = World.find("station");
+        charge = World.find("charge");
+        hold = World.find("hold");
+        bank = World.find("bank");
+        camera = World.find("camera");
+        lamp = World.find("glow");
+        telemetry = World.find("telemetry");
+        hint = World.find("hint");
+        guide = World.find("guide");
+        Mine.bank = Save.number(SLOT + "bank", 0);
+        Mine.tank = Save.number(SLOT + "tank", 0);
+        Mine.decoded = Save.number(SLOT + "decoded", 0);
+        Mine.cuts = Save.number(SLOT + "cuts", 0);
+        Mine.relays = Save.number(SLOT + "relays", 0);
+        air = capacity();
+    }
+
+    fn capacity() -> number { return 45 + 25 * Mine.tank; }
+
+    // Restore in bounded batches even for a fully excavated survey.
+    fn restore() {
+        for i in 0..4 {
+            if restored >= Mine.cuts + Mine.relays { return; }
+            let pos = Save.number(SLOT + "edit" + restored, -1);
+            if pos >= 0 {
+                var tile = -1;
+                if pos >= WIDTH * HEIGHT { tile = 9; }
+                let row = floor(pos / WIDTH) % HEIGHT;
+                write_cell(pos % WIDTH, row, tile);
+                open_cell(pos % WIDTH, row);
+            }
+            restored += 1;
+        }
+    }
+
+    // Only surface-connected air leaks light. The mask itself marks visited air.
+    fn open_cell(x: number, y: number) {
+        if Grid.tile(shade, x, y) < 0 { return; }
+        Grid.set_tile(shade, x, y, -1);
+        frontier.push(y * WIDTH + x);
+    }
+
+    fn shine(x: number, y: number, side: number, ring: number) {
+        if x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT { return; }
+        let old = Grid.tile(shade, x, y);
+        if old < 0 { return; }
+        if ring == 0 && Grid.tile(rock, x, y) == -1 {
+            open_cell(x, y);
+            return;
+        }
+        if old > 0 && old < 16 && ring == 16 { return; }
+        var mask = old;
+        if old == 0 || old >= 16 && ring == 0 { mask = ring; }
+        if floor(mask / side) % 2 == 0 {
+            Grid.set_tile(shade, x, y, mask + side);
+        }
+    }
+
+    fn edges(x: number, y: number, ring: number) {
+        shine(x, y + 1, 1, ring);
+        shine(x - 1, y, 2, ring);
+        shine(x, y - 1, 4, ring);
+        shine(x + 1, y, 8, ring);
+    }
+
+    fn spread_light() {
+        for i in 0..6 {
+            if frontier.length == 0 { return; }
+            let pos = frontier[frontier.length - 1];
+            frontier.pop();
+            let x = pos % WIDTH;
+            let y = floor(pos / WIDTH);
+            edges(x, y, 0);
+            edges(x, y + 1, 16);
+            edges(x - 1, y, 16);
+            edges(x, y - 1, 16);
+            edges(x + 1, y, 16);
+        }
+    }
+
+    fn write_cell(x: number, y: number, tile: number) {
+        if tile == 9 { Grid.set_tile(hardware, x, y, 0); }
+        else { Grid.set_tile(rock, x, y, -1); }
+    }
+
+    fn edit(x: number, y: number, tile: number) {
+        write_cell(x, y, tile);
+        open_cell(x, y);
+        var pos = y * WIDTH + x;
+        if tile == 9 { pos += WIDTH * HEIGHT; }
+        Save.set_number(SLOT + "edit" + restored, pos);
+        restored += 1;
+        if tile == 9 {
+            Mine.relays += 1;
+            Save.set_number(SLOT + "relays", Mine.relays);
+        } else {
+            Mine.cuts += 1;
+            Save.set_number(SLOT + "cuts", Mine.cuts);
+        }
+    }
+
+    fn say(words: String) {
+        notice = words;
+        remaining = 2.5;
+    }
+
+    fn dock() {
+        if core {
+            Mine.decoded = 1;
+            Save.set_number(SLOT + "decoded", 1);
+            say("The pulse came from inside Station 01.");
+            core = false;
+        } else if load > 0 { say("Refined cargo   +" + Mine.cargo + " alloy"); }
+        if load > 0 || air < capacity() { Audio.play("dock.wav", 0.5); }
+        if Mine.cargo > 0 {
+            Mine.bank += Mine.cargo;
+            Save.set_number(SLOT + "bank", Mine.bank);
+        }
+        Mine.cargo = 0;
+        load = 0;
+        air = capacity();
+        power = 18;
+    }
+
+    fn recover() {
+        this.transform.position.x = 20.5;
+        this.transform.position.y = 0.52;
+        vx = 0;
+        vy = 0;
+        lock = 0;
+        grace = 0;
+        buffered = 0;
+        Physics.drop_through(this.entity, 0);
+        Physics.move_character(this.entity, Vec2(0, 0), false);
+        col = 20;
+        Mine.depth = 0;
+        Mine.cargo = 0;
+        load = 0;
+        core = false;
+        Mine.recovered += 1;
+        pose("recover", 0.62);
+        dock();
+        say("Rescued. Cargo lost, relays intact.");
+        Audio.play("alarm.wav", 0.7);
+    }
+
+    fn build() {
+        if Mine.depth == 0 {
+            if Mine.tank > 0 { say("Reserve tank installed"); return; }
+            if Mine.bank < 4 { say("Extract 4 alloy for a reserve tank"); return; }
+            Mine.bank -= 4;
+            Mine.tank = 1;
+            Save.set_number(SLOT + "tank", 1);
+            say("Reserve tank installed   +25s");
+        } else {
+            if Grid.tile(hardware, col, Mine.depth - 1) >= 0 { return; }
+            if Mine.bank < 6 { say("Extract 6 alloy to build an air relay"); return; }
+            Mine.bank -= 6;
+            edit(col, Mine.depth - 1, 9);
+            say("Relay online   /   Air and power restored");
+        }
+        pose("build", 0.58);
+        Save.set_number(SLOT + "bank", Mine.bank);
+        Audio.play("dock.wav", 0.6);
+    }
+
+    fn drill(x: number, depth: number) {
+        if x < 0 || x >= WIDTH || depth < 1 || depth > HEIGHT { return; }
+        let tile = Grid.tile(rock, x, depth - 1);
+        if tile >= 0 {
+            cooldown = 0.13;
+            var cost = 1;
+            if tile == 2 || tile == 3 || tile == 6 { cost = 2; }
+            if power < cost { say("Low power   /   Retrace your tunnel to refill"); return; }
+            if tile >= 4 && tile <= 6 && load >= 6 { say("Hold full   /   Return to surface"); return; }
+            if depth > Mine.depth { pose("drill_down", 0.24 * cost); }
+            else if depth < Mine.depth { pose("drill_up", 0.24 * cost); }
+            else { pose("drill", 0.24 * cost); }
+            power -= cost;
+            this.particles.emit(12);
+            cooldown = 0.24 * cost;
+            edit(x, depth - 1, -1);
+            if tile == 7 {
+                air -= 12;
+                pose("hurt", 0.34);
+                say("Gas pocket   /   Lost 12s of air");
+                Audio.play("alarm.wav", 0.6);
+            } else if tile >= 4 && tile <= 6 {
+                load += 1;
+                Mine.cargo += (tile - 3) * 2;
+                Audio.play("ore.wav", 0.55);
+                say("Return to refine   +" + ((tile - 3) * 2) + " alloy");
+            } else { Audio.play("cut.wav", 0.5); }
+        }
+    }
+
+    // Trigger pickups only on crossing a cell boundary, independently of drilling.
+    fn visit() {
+        let x = clamp(floor(this.transform.position.x), 0, WIDTH - 1);
+        var depth = clamp(ceil(-this.transform.position.y), 1, HEIGHT);
+        if this.transform.position.y >= 0.49 { depth = 0; }
+        if x == col && depth == Mine.depth { return; }
+        col = x;
+        let previous = Mine.depth;
+        Mine.depth = depth;
+        if depth == 0 {
+            if previous > 0 { dock(); }
+            return;
+        }
+        open_cell(x, depth - 1);
+        let tile = Grid.tile(hardware, x, depth - 1);
+        if tile == 1 && !core && Mine.decoded == 0 {
+            pose("scan", 0.8);
+            core = true;
+            say("Signal captured   /   Bring it to the surface");
+        }
+        if tile == 0 {
+            air = capacity();
+            power = 18;
+            Audio.play("dock.wav", 0.45);
+        }
+    }
+
+    fn contacts(axis: number) {
+        let motion = Physics.character_motion(this.entity);
+        grounded = false;
+        wall = 0;
+        if motion == null { return; }
+        if motion.grounded && vy <= 0 {
+            grounded = true;
+            grace = 0.10;
+            if vy < -5 && pose_time <= 0 { pose("land", 0.14); }
+            vy = 0;
+        }
+        for hit in motion.collisions {
+            if hit.normal.y < -0.5 && vy > 0 { vy = 0; }
+            if hit.normal.x * axis < -0.5 {
+                wall = axis;
+                if vx * axis > 0 { vx = 0; }
+            }
+        }
+    }
+
+    fn drive(dt: number) {
+        var axis = Input.Keyboard.axis("A", "D");
+        var vertical = Input.Keyboard.axis("W", "S");
+        let pointer = Input.Pointer.is_down("Left");
+        let pos = this.transform.position;
+        if pointer && axis == 0 && vertical == 0 {
+            let aim = Input.Pointer.ray_origin;
+            let a = aim.x - pos.x;
+            let b = pos.y - aim.y;
+            if abs(a) > abs(b) {
+                if a > 0.3 { axis = 1; }
+                if a < -0.3 { axis = -1; }
+            } else {
+                if b > 0.3 { vertical = 1; }
+                if b < -0.3 { vertical = -1; }
+            }
+        }
+        lock -= dt;
+        buffered -= dt;
+        grace -= dt;
+        contacts(axis);
+        if Input.Keyboard.just_pressed("Space") { buffered = 0.12; }
+        // Ease onto the selected column so boots cannot catch an adjacent lip.
+        if axis == 0 && vertical != 0 && lock <= 0 {
+            vx = clamp((col + 0.5 - pos.x) * 16, -4, 4);
+        } else if lock <= 0 {
+            if axis != 0 { facing = axis; }
+            let accel = 32 * dt;
+            vx += clamp(axis * 5.5 - vx, -accel, accel);
+        }
+        if buffered > 0 && (grace > 0 || wall != 0) {
+            if grace <= 0 {
+                facing = -wall;
+                vx = facing * 6;
+                lock = 0.14;
+                Mine.kicks += 1;
+                pose("wall_jump", 0.24);
+            } else { pose("jump", 0.15); }
+            vy = 10;
+            grounded = false;
+            grace = 0;
+            buffered = 0;
+        }
+        if Input.Keyboard.just_released("Space") && vy > 4 { vy = 4; }
+        thrust = vertical < 0 && pos.y < 0.49;
+        if thrust {
+            vy = min(8, vy + 54 * dt);
+            grounded = false;
+        } else {
+            vy = max(-15, vy - 26 * dt);
+            if wall != 0 { vy = max(-3, vy); }
+        }
+        if vertical > 0 {
+            Physics.drop_through(this.entity, 0.12);
+            if cooldown <= 0 && pos.y <= 0.53 {
+                drill(col, floor(0.53 - pos.y) + 1);
+            }
+        } else if cooldown <= 0 && (pointer || Input.Keyboard.is_down("F")) {
+            if vertical < 0 { drill(col, Mine.depth - 1); }
+            else { drill(col + facing, Mine.depth); }
+        }
+        this.transform.scale.x = facing;
+        Physics.move_character(this.entity, Vec2(vx * dt, vy * dt), grounded && vertical == 0);
+    }
+
+    fn present(dt: number) {
+        lamp.transform.position.x = this.transform.position.x;
+        lamp.transform.position.y = this.transform.position.y;
+        camera.transform.position.x = clamp(this.transform.position.x, 8, 33);
+        camera.transform.position.y = clamp(this.transform.position.y, -45, 0.5);
+        station.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.96;
+        rift.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.72;
+        rift.transform.position.y = min(-8, camera.transform.position.y * 0.89 - 4);
+        pulse += dt;
+        lamp.sprite.tint.a = 0.82 + 0.07 * sin(pulse * 4);
+        Mine.battery = power;
+        Ui.set_fill(air_meter, clamp(air / capacity(), 0, 1));
+        Ui.set_fill(cargo_meter, load / 6);
+        Ui.set_text(telemetry, "O2    " + ceil(air) + " s");
+        Ui.set_text(charge, "POWER    " + power + " / 18");
+        Ui.set_text(hold, "HOLD    " + load + " / 6");
+        Ui.set_text(bank, "ALLOY    " + Mine.bank);
+        display(guide, hint, col, core, remaining, notice);
+    }
+
+    fn update(dt: number) {
+        spread_light();
+        if restored < Mine.cuts + Mine.relays { restore(); return; }
+        visit();
+        remaining -= dt;
+        cooldown -= dt;
+        if Mine.depth > 0 { air -= dt; }
+        if air <= 0 || Input.Keyboard.just_pressed("R") { recover(); }
+        else {
+            if Input.Keyboard.just_pressed("B") { build(); }
+            drive(dt);
+            animate(dt);
+        }
+        if Mine.depth == 0 { air = capacity(); }
+        if Mine.depth == 0 && Input.Keyboard.just_pressed("L") { Scene.restart(Scene.current()); }
+        present(dt);
+    }
+}
