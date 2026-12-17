@@ -179,6 +179,8 @@ jobs:
           key: ${{ steps.player.outputs.cache-primary-key }}
       - name: Export Underhold
         run: sindri-engine/cached-player/sindri-export underhold "$RUNNER_TEMP/web" --base /underhold/ --build-id "${GITHUB_SHA::7}"
+      - name: Install mobile controls
+        run: python3 underhold/tools/mobile.py "$RUNNER_TEMP/web"
       - name: Add the player
         run: |
           mkdir -p "$RUNNER_TEMP/web/pkg"

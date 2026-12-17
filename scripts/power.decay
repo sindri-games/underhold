@@ -157,6 +157,11 @@ script Cable {
         var mode = "C   Cable";
         if Supply.laying { mode = "C   Laying"; }
         var status = "J   Field log";
+        if Controls.mobile {
+            mode = "Cable";
+            if Supply.laying { mode = "Laying"; }
+            status = "Surface bus";
+        }
         if y >= 0 {
             status = "NO LINE";
             if wire(x,y) >= 0 { status = "DISCONNECTED"; }

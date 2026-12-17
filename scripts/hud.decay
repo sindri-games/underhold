@@ -1,3 +1,7 @@
+state Controls {
+    var mobile: bool = false;
+}
+
 shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remaining: number, notice: String) {
     var zone = "SHALLOW CRUST";
     if Mine.depth >= 19 { zone = "VIOLET FAULT"; }
@@ -14,10 +18,21 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
     if Mine.depth > 0 && Mine.depth < 4 { words = "F Drill    W Jet    Space Wall kick    S Dig"; }
     if Mine.depth >= 4 && Mine.decoded == 0 { words = "X 0, 40 m    /    B  Relay (6)    R  Rescue"; }
     if Mine.drain > 1 { words = "Heat drains air   /   C   Run a powered line"; }
+    if Controls.mobile {
+        words = "Build relay (6)    /    Hold SOS to rescue";
+        if Mine.depth == 0 { words = "Hold Dig to descend    /    Jet to return"; }
+        else if Mine.depth < 4 { words = "Steer + Drill to tunnel sideways"; }
+        else if Mine.decoded == 0 { words = "Signal   X 0, 40 m    /    Build relay (6)"; }
+        if Mine.drain > 1 { words = "Heat drains air    /    Power a cable"; }
+    }
     if core { words = "Take the signal to the surface"; }
     if Mine.decoded == 1 && Mine.depth == 0 {
         words = "Signal decoded    /    J   Locate recorders";
         if Archive.found == 3 { words = "Survey complete    /    J   Read final log"; }
+        if Controls.mobile {
+            words = "Open Log to locate recorders";
+            if Archive.found == 3 { words = "Survey complete    /    Open Log"; }
+        }
     }
     if remaining > 0 { words = notice; }
     if Archive.prompt < 0 { words = "Recorder    /    Connect to surface"; }
