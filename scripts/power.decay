@@ -5,24 +5,49 @@ state Supply {
     var live: number = 0;
     var spare: number = 8;
     var laying: bool = false;
-    var ready: bool = false;
+    var online: number = 0;
+}
+
+// A saved relay and its cable can load in either order. The centre tile
+// doubles as the derived online flag. Neighbours never overwrite a centre.
+shared fn beacon(x: number, y: number, live: bool) {
+    let lights = World.find("beacons");
+    if Grid.tile(lights,x,y) == 4 { return; }
+    if !live {
+        Grid.set_tile(lights,x,y,9);
+        return;
+    }
+    Supply.online += 1;
+    Grid.set_tile(lights,x,y,4);
+    for i in 0..9 {
+        let col = x + i % 3 - 1;
+        let row = y + floor(i / 3) - 1;
+        if col >= 0 && col < WIDTH && row >= 0 && row < HEIGHT {
+            let old = Grid.tile(lights,col,row);
+            if old < 0 || (old % 2 == 0 && old != 4 && i % 2 == 1) {
+                Grid.set_tile(lights,col,row,i);
+            }
+        }
+    }
 }
 
 script Cable {
     var todo: List<number> = [];
     var cursor: number = 0;
     var rock: Entity = null;
+    var hardware: Entity = null;
     var readout: Entity = null;
     var last: number = -1;
     var shortage: number = 0;
 
     fn start() {
         rock = World.find("rock");
+        hardware = World.find("hardware");
         readout = World.find("supply");
         Supply.installed = Save.number(SLOT + "wires", 0);
         Supply.spare = Save.number(SLOT + "spare", 8);
         Supply.live = 0;
-        Supply.ready = false;
+        Supply.online = 0;
         Supply.laying = false;
     }
 
@@ -59,6 +84,7 @@ script Cable {
             mask += 16;
             if old < 16 {
                 Supply.live += 1;
+                if Grid.tile(hardware,x,y) == 0 { beacon(x,y,true); }
                 neighbors(x,y);
             }
         }
@@ -108,7 +134,7 @@ script Cable {
             connect(pos);
         }
         if cursor < Supply.installed { return; }
-        Supply.ready = true;
+
         if !Stock.open && Input.Keyboard.just_pressed("C") {
             Supply.laying = !Supply.laying;
             shortage = 0;
@@ -135,6 +161,10 @@ script Cable {
             status = "NO LINE";
             if wire(x,y) >= 0 { status = "DISCONNECTED"; }
             if wire(x,y) >= 16 { status = "POWERED"; }
+            if Grid.tile(hardware,x,y) == 0 {
+                status = "RELAY OFFLINE";
+                if wire(x,y) >= 16 { status = "RELAY ONLINE"; }
+            }
         }
         var text = mode + "   " + Supply.spare + " m    /    " + status;
         if shortage > 0 { text = "Cable empty    /    2 alloy per 8 m"; }

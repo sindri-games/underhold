@@ -286,6 +286,24 @@ def scene():
             )
         },
     )
+    conduit.lighting()
+    add(
+        "beacons",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/beacons.png",
+                palette=conduit.LIGHTS,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=[None] * (WIDTH * DEPTH),
+                layer=2,
+            )
+        },
+    )
     shadows.bake()
     add(
         "shade",
@@ -300,7 +318,7 @@ def scene():
                 columns=WIDTH,
                 rows=DEPTH,
                 tiles=[1] * WIDTH + [17] * WIDTH + [0] * (WIDTH * (DEPTH - 2)),
-                layer=2,
+                layer=3,
             )
         },
     )
@@ -308,8 +326,8 @@ def scene():
         ("station", 20.5, 2.56, 22.5, 8.05, -6),
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
-        ("glow", 20.5, 0.5, 5, 5, 3),
-        ("rig", 20.5, 0.5, 1.333333, 1.333333, 4),
+        ("glow", 20.5, 0.5, 5, 5, 4),
+        ("rig", 20.5, 0.5, 1.333333, 1.333333, 5),
     ]:
         add(
             name,
@@ -361,7 +379,7 @@ def scene():
         size_end=0.02,
         colors=[[1, 0.82, 0.37, 1], [0.87, 0.33, 0.12, 0]],
         space="world",
-        layer=5,
+        layer=6,
     )
 
     for side, sign, label in [("bottom_left", 1, "air"), ("bottom_right", -1, "cargo")]:

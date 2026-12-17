@@ -40,3 +40,48 @@ def bake():
             )
         )
     )
+
+
+LIGHTS = [f"spill-{i}" for i in range(9)] + ["standby"]
+
+
+def lighting():
+    """A radial glow over a 3x3 footprint. Corners mark the relay underfoot."""
+    import math
+
+    sheet = Image.new("RGBA", (96, 128))
+    for i in range(10):
+        tile = Image.new("RGBA", (32, 32))
+        online = i != 9
+        if online:
+            for y in range(32):
+                for x in range(32):
+                    radius = math.hypot(
+                        x + 32 * (i % 3) - 47.5, y + 32 * (i // 3) - 47.5
+                    )
+                    tile.putpixel(
+                        (x, y),
+                        (54, 251, 230, int(115 * max(0, 1 - radius / 48) ** 1.5)),
+                    )
+        if i in (4, 9):
+            d = ImageDraw.Draw(tile)
+            color = "#66fff6" if online else "#ff6138"
+            for x, dx in [(1, 1), (30, -1)]:
+                for y, dy in [(2, 1), (29, -1)]:
+                    path = [(x + dx * 6, y), (x, y), (x, y + dy * 6)]
+                    d.line(path, "#010917", 4)
+                    d.line(path, color, 2)
+                d.line((x, 13, x, 18), color, 2)
+                if online:
+                    d.line((x - 1, 15, x + 1, 15), "white", 2)
+        sheet.paste(tile, (i % 3 * 32, i // 3 * 32))
+    sheet.save("art/beacons.png")
+    Path("art/beacons.sheet").write_text(
+        json.dumps(
+            dict(
+                format_version=1,
+                anchor="center",
+                grid=dict(columns=3, rows=4, names=LIGHTS + ["pad-a", "pad-b"]),
+            )
+        )
+    )

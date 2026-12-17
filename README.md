@@ -59,7 +59,7 @@ Run `python tools/preview.py Miner.html` and open the generated file to review t
 
 **C** toggles cable laying. Turn it on at the station and descend, or start at an isolated relay and wire back to the surface. The first eight metres are free. Continuing past the end of the reel buys another eight metres for two banked alloy. Crossing installed cable costs nothing. Copper branches connect across shared edges. A red minus marks an isolated segment and a cyan plus marks power.
 
-**B** underground spends six alloy on a relay. Only a powered relay restores air and drill charge. Rescue leaves infrastructure intact. Existing saves keep all their purchases and relays, which now need a surface connection.
+**B** underground spends six alloy on a relay. Red brackets indicate an isolated relay. Mint brackets and a pool of light mean the relay can restore air and drill charge. Rescue leaves infrastructure intact. Existing saves keep all their purchases and relays, which now need a surface connection.
 
 The Cable script owns a separate sparse installation log and the bus tilemap. The low four bits select a directional mask. The next bit marks power. A bounded queue propagates power from the apron as segments are added, including on reload. Connectivity is derived and never serialized. This relies on cables being permanent.
 

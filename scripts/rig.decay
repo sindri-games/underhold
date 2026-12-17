@@ -179,7 +179,10 @@ script Rig {
     }
 
     fn write_cell(x: number, y: number, tile: number) {
-        if tile == 9 { Grid.set_tile(hardware, x, y, 0); }
+        if tile == 9 {
+            Grid.set_tile(hardware, x, y, 0);
+            beacon(x,y,Grid.tile(bus,x,y) >= 16);
+        }
         else {
             Grid.set_tile(rock, x, y, -1);
             Grid.set_tile(strata, x, y, -1);
