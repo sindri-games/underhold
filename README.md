@@ -68,3 +68,9 @@ The Cable script owns a separate sparse installation log and the bus tilemap. Th
 Open the station workshop with **E**. Use **1–5** to install a tank, carbide bit, scrubber, rack or flux cell. Select **E** again to return. The **B** shortcut still buys a tank. Quartz and violet crystal give one component each in addition to their alloy yield. These components stay in the hold until extraction. Hold **E** while passing through a powered relay to send minerals to the station before risking a deeper run. The signal must still reach the surface in person.
 
 The workshop owns the price list and persistent component balances. The rig keeps loose minerals separate, so rescue discards them without rolling back purchases, cable, or uplink deliveries.
+
+## Choosing a route
+
+West of the station, a winding fault marked with pale mint cracks can be drilled without battery charge. Gold glints mark double-yield deposits. A rich vein still fits one cargo slot. Rich ore becomes common below the Violet Fault, but at 31 m the thermal rift doubles air consumption. From 39 m it triples. The oxygen clock estimates time at the current rate. A live cable supplies cooling on its own tile, even without a relay. Only a connected relay actually refills the suit.
+
+The geology layer is generated independently from the original survey. Cutting a tile clears both its collider and its deposit markings. Restoring a cut clears the markings again. This keeps existing saved tunnels aligned.

@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner, conduit
+    from . import shadows, instruments, miner, conduit, geology
 else:
-    import shadows, instruments, miner, conduit
+    import shadows, instruments, miner, conduit, geology
 from PIL import Image
 
 SEED = 731
@@ -187,6 +187,36 @@ def scene():
     add("bottom", WIDTH / 2, -DEPTH - 0.5, 1, 1, collider(WIDTH / 2, 0.5))
     for name, x in [("west", -0.5), ("east", WIDTH + 0.5)]:
         add(name, x, -20, 1, 1, collider(0.5, 32))
+    geology.bake()
+    add(
+        "heat",
+        0,
+        0,
+        3.56,
+        2,
+        {
+            "sindri.ui.image": dict(
+                texture="art/heat.png", anchor="center", layer=70, tint=[1, 1, 1, 0]
+            )
+        },
+    )
+    add(
+        "strata",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/strata.png",
+                palette=geology.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=geology.deposits(survey(SEED), WIDTH, SEED),
+                layer=1,
+            )
+        },
+    )
     conduit.bake()
     add(
         "bus",

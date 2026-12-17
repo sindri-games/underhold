@@ -35,7 +35,7 @@ run "rescue" mine.scene \
 run "relay" mine.scene \
   "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 expect:Mine.refills=0 key:C wait:0.15 expect:Supply.live=0 shot:relay hold:W wait:1 release:W wait:0.5 expect:Supply.live=6 key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 expect:Supply.live=6 expect:Mine.refills=1 shot:restored"
 run "signal" mine.scene \
-  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:B wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=3 shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
 run "jump" mine.scene \
   "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
 run "short hop" mine.scene \
@@ -52,4 +52,6 @@ run "lost ore" mine.scene \
   "wait:0.2 hold:S wait:0.85 release:S wait:0.4 key:R wait:0.5 expect:Stock.quartz=0 expect:Mine.bank=0"
 run "uplink" mine.scene \
   "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
+run "cooled" mine.scene \
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
 exit "$failed"

@@ -22,3 +22,19 @@ class Survey(unittest.TestCase):
             self.assertTrue(all(tile is None or tile < 8 for tile in cells))
             self.assertIsNone(cells[39 * WIDTH + 20])
             self.assertNotIn(9, cells)
+
+    def test_geology_matches_rock(self):
+        from tools.geology import deposits, THERMAL
+
+        cells = survey(SEED)
+        seams = deposits(cells, WIDTH, SEED)
+        self.assertEqual(set(seams), {0, 1, 2, None})
+        for i, seam in enumerate(seams):
+            if seam == 0:
+                self.assertIn(cells[i], (0, 1, 2, 3))
+            if seam == 1:
+                self.assertIn(cells[i], (4, 5, 6))
+            if seam == 2:
+                self.assertGreaterEqual(i // WIDTH + 1, THERMAL)
+                self.assertIn(cells[i], (2, 3))
+        self.assertEqual(seams[31 * WIDTH + 20], 1)

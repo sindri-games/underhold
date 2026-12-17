@@ -1,0 +1,19 @@
+// Cost and yield use the same overlay that the player can see.
+shared fn drill_cost(tile: number, seam: number) -> number {
+    if seam == 0 { return 0; }
+    if tile == 6 { return 2; }
+    if (tile == 2 || tile == 3) && Stock.cutter == 0 { return 2; }
+    return 1;
+}
+
+shared fn ore_grade(seam: number) -> number {
+    if seam == 1 { return 2; }
+    return 1;
+}
+
+shared fn drain_rate(depth: number, insulated: bool) -> number {
+    if insulated { return 1; }
+    if depth >= 39 { return 3; }
+    if depth >= 31 { return 2; }
+    return 1;
+}

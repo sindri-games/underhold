@@ -1,6 +1,7 @@
 shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remaining: number, notice: String) {
     var zone = "SHALLOW CRUST";
     if Mine.depth >= 19 { zone = "VIOLET FAULT"; }
+    if Mine.depth >= 31 { zone = "THERMAL RIFT"; }
     if Mine.depth == 0 { zone = "UNDERHOLD    /    STATION 01"; }
     else { zone = zone + "    /    " + Mine.depth + " m    /    X " + (col - 20); }
     Ui.set_text(guide, zone);
@@ -12,6 +13,7 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
     }
     if Mine.depth > 0 && Mine.depth < 4 { words = "F Drill    W Jet    Space Wall kick    S Dig"; }
     if Mine.depth >= 4 && Mine.decoded == 0 { words = "X 0, 40 m    /    B  Relay (6)    R  Rescue"; }
+    if Mine.drain > 1 { words = "Heat drains air   /   C   Run a powered line"; }
     if core { words = "Take the signal to the surface"; }
     if Mine.decoded == 1 { words = "Signal decoded    /    Station 01"; }
     if remaining > 0 { words = notice; }
