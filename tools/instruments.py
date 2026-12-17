@@ -41,3 +41,42 @@ def bake():
             d.rectangle((x, 0, end, 5), color)
             d.line((x, 0, end, 0), "#fff8df")
         bar.save("art/" + label + "-meter.png")
+    panel = Image.new("RGBA", (600, 410))
+    d = ImageDraw.Draw(panel)
+    d.polygon(
+        [
+            (0, 14),
+            (14, 0),
+            (562, 0),
+            (599, 37),
+            (599, 397),
+            (586, 409),
+            (13, 409),
+            (0, 396),
+        ],
+        "#1d2a40",
+        "#526275",
+    )
+    d.polygon(
+        [
+            (6, 16),
+            (16, 6),
+            (558, 6),
+            (593, 41),
+            (593, 394),
+            (584, 403),
+            (14, 403),
+            (6, 394),
+        ],
+        "#0a1324",
+        "#34455b",
+    )
+    for x in range(38, 90, 8):
+        d.line((x, 43, x + 6, 36), "#ffa846", 4)
+    for y in (111, 352):
+        d.line((30, y, 570, y), "#405470")
+    for i in range(5):
+        y = 143 + i * 40.5
+        d.rectangle((27, y - 17, 573, y + 17), "#17273d" if i % 2 == 0 else "#0e1c30")
+        d.line((27, y - 16, 27, y + 16), "#f6a750", 2)
+    panel.save("art/workbench.png")

@@ -41,6 +41,8 @@ script Rig {
     var col: number = 20;
     var air: number = 45;
     var power: number = 18;
+    var quartz: number = 0;
+    var crystal: number = 0;
     var load: number = 0;
     var core: bool = false;
     var cooldown: number = 0;
@@ -104,6 +106,7 @@ script Rig {
         Mine.cuts = Save.number(SLOT + "cuts", 0);
         Mine.relays = Save.number(SLOT + "relays", 0);
         air = capacity();
+        power = cell_size();
     }
 
     fn capacity() -> number { return 45 + 25 * Mine.tank; }
@@ -203,14 +206,16 @@ script Rig {
             core = false;
         } else if load > 0 { say("Refined cargo   +" + Mine.cargo + " alloy"); }
         if load > 0 || air < capacity() { Audio.play("dock.wav", 0.5); }
-        if Mine.cargo > 0 {
-            Mine.bank += Mine.cargo;
-            Save.set_number(SLOT + "bank", Mine.bank);
-        }
-        Mine.cargo = 0;
-        load = 0;
+        unload();
         air = capacity();
-        power = 18;
+        power = cell_size();
+    }
+
+    fn unload() {
+        if load > 0 { store_ore(quartz, crystal); }
+        quartz = 0;
+        crystal = 0;
+        load = 0;
     }
 
     fn recover() {
@@ -227,6 +232,8 @@ script Rig {
         Mine.depth = 0;
         Mine.cargo = 0;
         load = 0;
+        quartz = 0;
+        crystal = 0;
         core = false;
         Mine.recovered += 1;
         pose("recover", 0.62);
@@ -261,9 +268,9 @@ script Rig {
         if tile >= 0 {
             cooldown = 0.13;
             var cost = 1;
-            if tile == 2 || tile == 3 || tile == 6 { cost = 2; }
+            if ((tile == 2 || tile == 3) && Stock.cutter == 0) || tile == 6 { cost = 2; }
             if power < cost { say("Low power   /   Retrace your tunnel to refill"); return; }
-            if tile >= 4 && tile <= 6 && load >= 6 { say("Hold full   /   Return to surface"); return; }
+            if tile >= 4 && tile <= 6 && load >= hold_size() { say("Hold full   /   Return to surface"); return; }
             if depth > Mine.depth { pose("drill_down", 0.24 * cost); }
             else if depth < Mine.depth { pose("drill_up", 0.24 * cost); }
             else { pose("drill", 0.24 * cost); }
@@ -272,12 +279,15 @@ script Rig {
             cooldown = 0.24 * cost;
             edit(x, depth - 1, -1);
             if tile == 7 {
-                air -= 12;
+                let loss = 12 - 9 * Stock.filter;
+                air -= loss;
                 pose("hurt", 0.34);
-                say("Gas pocket   /   Lost 12s of air");
+                say("Gas pocket   /   Lost " + loss + "s of air");
                 Audio.play("alarm.wav", 0.6);
             } else if tile >= 4 && tile <= 6 {
                 load += 1;
+                if tile == 5 { quartz += 1; }
+                if tile == 6 { crystal += 1; }
                 Mine.cargo += (tile - 3) * 2;
                 Audio.play("ore.wav", 0.55);
                 say("Return to refine   +" + ((tile - 3) * 2) + " alloy");
@@ -313,8 +323,12 @@ script Rig {
         let live = relay && Grid.tile(bus,col,y) >= 16;
         if live {
             air = capacity();
-            power = 18;
-            if !supplied {
+            power = cell_size();
+            if Input.Keyboard.is_down("E") && load > 0 {
+                say("Uplink secured   +" + Mine.cargo + " alloy");
+                unload();
+                Audio.play("dock.wav",0.45);
+            } else if !supplied {
                 Mine.refills += 1;
                 say("Relay online   /   Air and power restored");
                 Audio.play("dock.wav", 0.45);
@@ -420,17 +434,27 @@ script Rig {
         lamp.sprite.tint.a = 0.82 + 0.07 * sin(pulse * 4);
         Mine.battery = power;
         Ui.set_fill(air_meter, clamp(air / capacity(), 0, 1));
-        Ui.set_fill(cargo_meter, load / 6);
+        Ui.set_fill(cargo_meter, load / hold_size());
         Ui.set_text(telemetry, "O2    " + ceil(air) + " s");
-        Ui.set_text(charge, "POWER    " + power + " / 18");
-        Ui.set_text(hold, "HOLD    " + load + " / 6");
+        Ui.set_text(charge, "POWER    " + power + " / " + cell_size());
+        Ui.set_text(hold, "HOLD    " + load + " / " + hold_size());
         Ui.set_text(bank, "ALLOY    " + Mine.bank);
         display(guide, hint, col, core, remaining, notice);
+        if supplied && load > 0 { Ui.set_text(hint,"E   Uplink cargo   +" + Mine.cargo + " alloy"); }
     }
 
     fn update(dt: number) {
         spread_light();
         if restored < Mine.cuts + Mine.relays { restore(); return; }
+        if Stock.open {
+            power = cell_size();
+            air = capacity();
+            vx = 0;
+            vy = 0;
+            Physics.move_character(this.entity,Vec2(0,0),false);
+            present(dt);
+            return;
+        }
         visit();
         remaining -= dt;
         cooldown -= dt;

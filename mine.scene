@@ -26,6 +26,11 @@
         ]
       },
       "components": {
+        "sindri.script": {
+          "source": "scripts/workshop.decay",
+          "script": "Workshop",
+          "properties": {}
+        },
         "sindri.camera": {
           "projection": "orthographic",
           "vertical_size": 12,
@@ -9324,6 +9329,529 @@
           ]
         }
       }
+    },
+    {
+      "id": "workshop",
+      "name": "workshop",
+      "transform_3d": {
+        "position": [
+          0,
+          0.07,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.22,
+          1.52,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/workbench.png",
+          "layer": 120,
+          "anchor": "center"
+        }
+      }
+    },
+    {
+      "id": "heading",
+      "name": "heading",
+      "transform_3d": {
+        "position": [
+          0,
+          0.58,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "STATION 01     /     EQUIPMENT",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "heading"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "balance",
+      "name": "balance",
+      "transform_3d": {
+        "position": [
+          0,
+          0.425,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "balance"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "item-0",
+      "name": "item-0",
+      "transform_3d": {
+        "position": [
+          -0.965,
+          0.23,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "offer"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "item-1",
+      "name": "item-1",
+      "transform_3d": {
+        "position": [
+          -0.965,
+          0.08000000000000002,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "offer"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "item-2",
+      "name": "item-2",
+      "transform_3d": {
+        "position": [
+          -0.965,
+          -0.06999999999999998,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "offer"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "item-3",
+      "name": "item-3",
+      "transform_3d": {
+        "position": [
+          -0.965,
+          -0.21999999999999995,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "offer"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "item-4",
+      "name": "item-4",
+      "transform_3d": {
+        "position": [
+          -0.965,
+          -0.37,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "offer"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "cost-0",
+      "name": "cost-0",
+      "transform_3d": {
+        "position": [
+          0.965,
+          0.23,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "price"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "cost-1",
+      "name": "cost-1",
+      "transform_3d": {
+        "position": [
+          0.965,
+          0.08000000000000002,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "price"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "cost-2",
+      "name": "cost-2",
+      "transform_3d": {
+        "position": [
+          0.965,
+          -0.06999999999999998,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "price"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "cost-3",
+      "name": "cost-3",
+      "transform_3d": {
+        "position": [
+          0.965,
+          -0.21999999999999995,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "price"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "cost-4",
+      "name": "cost-4",
+      "transform_3d": {
+        "position": [
+          0.965,
+          -0.37,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "price"
+          ]
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "footer",
+      "name": "footer",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.64,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.06,
+          "layer": 121
+        },
+        "weave.style": {
+          "classes": [
+            "balance"
+          ]
+        }
+      },
+      "parent": "workshop"
     }
   ]
 }

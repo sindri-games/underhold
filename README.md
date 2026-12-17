@@ -62,3 +62,9 @@ Run `python tools/preview.py Miner.html` and open the generated file to review t
 **B** underground spends six alloy on a relay. Only a powered relay restores air and drill charge. Rescue leaves infrastructure intact. Existing saves keep all their purchases and relays, which now need a surface connection.
 
 The Cable script owns a separate sparse installation log and the bus tilemap. The low four bits select a directional mask. The next bit marks power. A bounded queue propagates power from the apron as segments are added, including on reload. Connectivity is derived and never serialized. This relies on cables being permanent.
+
+## Refining and equipment
+
+Open the station workshop with **E**. Use **1–5** to install a tank, carbide bit, scrubber, rack or flux cell. Select **E** again to return. The **B** shortcut still buys a tank. Quartz and violet crystal give one component each in addition to their alloy yield. These components stay in the hold until extraction. Hold **E** while passing through a powered relay to send minerals to the station before risking a deeper run. The signal must still reach the surface in person.
+
+The workshop owns the price list and persistent component balances. The rig keeps loose minerals separate, so rescue discards them without rolling back purchases, cable, or uplink deliveries.

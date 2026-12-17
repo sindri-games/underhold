@@ -132,13 +132,16 @@ def scene():
         1,
         1,
         {
+            "sindri.script": dict(
+                source="scripts/workshop.decay", script="Workshop", properties={}
+            ),
             "sindri.camera": dict(
                 projection="orthographic",
                 vertical_size=12,
                 near=0.1,
                 far=100,
                 fit="height",
-            )
+            ),
         },
     )
     add(
@@ -360,6 +363,50 @@ def scene():
                 "weave.style": dict(classes=[name]),
             },
         )
+    add(
+        "workshop",
+        0,
+        0.07,
+        2.22,
+        1.52,
+        {
+            "sindri.ui.image": dict(
+                texture="art/workbench.png",
+                layer=120,
+                anchor="center",
+            )
+        },
+    )
+    for name, y, label, style in [
+        ("heading", 0.58, "STATION 01     /     EQUIPMENT", "heading"),
+        ("balance", 0.425, "", "balance"),
+        *[(f"item-{i}", 0.23 - 0.15 * i, "", "offer") for i in range(5)],
+        *[(f"cost-{i}", 0.23 - 0.15 * i, "", "price") for i in range(5)],
+        ("footer", -0.64, "", "balance"),
+    ]:
+        add(
+            name,
+            -0.965 if style == "offer" else 0.965 if style == "price" else 0,
+            y,
+            1,
+            1,
+            {
+                "sindri.ui.text": dict(
+                    text=label,
+                    anchor=(
+                        "left"
+                        if style == "offer"
+                        else "right" if style == "price" else "center"
+                    ),
+                    font="fonts/ChakraPetch-Bold.ttf",
+                    font_size=0.05,
+                    line_height=0.06,
+                    layer=121,
+                ),
+                "weave.style": dict(classes=[style]),
+            },
+        )
+        entities[-1]["parent"] = "workshop"
     Path("mine.scene").write_text(
         json.dumps(
             dict(format_version=10, metadata=dict(name="Underhold"), entities=entities),

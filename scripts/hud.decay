@@ -7,8 +7,8 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
 
     var words = "W   Ascend      B   Relay (6)      R   Rescue";
     if Mine.depth == 0 {
-        words = "A/D Move    Space Jump    S Dig    B Tank (4)";
-        if Mine.tank > 0 { words = "Reserve tank online     /     S   Descend"; }
+        words = "A/D Move   Space Jump   S Dig   E Shop";
+        if Mine.tank > 0 { words = "E   Equipment     /     S   Descend"; }
     }
     if Mine.depth > 0 && Mine.depth < 4 { words = "F Drill    W Jet    Space Wall kick    S Dig"; }
     if Mine.depth >= 4 && Mine.decoded == 0 { words = "X 0, 40 m    /    B  Relay (6)    R  Rescue"; }

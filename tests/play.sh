@@ -46,4 +46,10 @@ run "lateral cut" mine.scene \
   "wait:0.2 hold:S wait:1 release:S wait:0.6 hold:D hold:F wait:1 release:D release:F expect:rig.x>23 expect:Mine.cuts>4"
 run "empty battery" mine.scene \
   "wait:0.2 hold:S wait:0.36 release:S wait:0.5 hold:D hold:F wait:7 release:D release:F wait:0.5 expect:Mine.battery=0 hold:A wait:4 release:A wait:0.3 hold:W wait:1.5 release:W wait:1 expect:Mine.depth=0 expect:Mine.bank=10 expect:Mine.battery=18"
+run "workshop" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 expect:Stock.quartz=1 key:E wait:0.2 key:Digit5 expect:Mine.bank=6 key:Digit2 wait:0.2 expect:Mine.bank=0 expect:Stock.quartz=0 shot:installed key:E wait:0.3 key:L wait:0.6 expect:Stock.cutter=1"
+run "lost ore" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.4 key:R wait:0.5 expect:Stock.quartz=0 expect:Mine.bank=0"
+run "uplink" mine.scene \
+  "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
 exit "$failed"
