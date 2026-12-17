@@ -440,14 +440,15 @@ script Rig {
         }
         if Input.Keyboard.just_released("Space") && vy > 4 { vy = 4; }
         thrust = vertical < 0 && pos.y < 0.49;
+        // Jet input can remain held after surfacing. Only actual thrust or
+        // a drop should detach grounded boots from the one-way apron.
+        let follow_ground = grounded && !thrust && vertical <= 0;
         if thrust {
             vy = min(8, vy + 54 * dt);
             grounded = false;
         } else {
             vy = max(-15, vy - 26 * dt);
-            // Let ground snap hold the apron. Pushing down on long runs can
-            // sink the boots into its one-way collider and trap the miner.
-            if grounded && Mine.depth == 0 && vertical == 0 { vy = 0; }
+            if follow_ground && Mine.depth == 0 { vy = 0; }
             if wall != 0 { vy = max(-3, vy); }
         }
         if vertical > 0 {
@@ -460,7 +461,7 @@ script Rig {
             else { drill(col + facing, Mine.depth); }
         }
         this.transform.scale.x = facing;
-        Physics.move_character(this.entity, Vec2(vx * dt, vy * dt), grounded && vertical == 0);
+        Physics.move_character(this.entity, Vec2(vx * dt, vy * dt), follow_ground);
     }
 
     fn present(dt: number) {

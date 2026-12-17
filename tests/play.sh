@@ -30,6 +30,10 @@ run() {
 
 run "station" mine.scene \
   "wait:0.3 hold:A wait:3 release:A wait:0.3 expect:camera.x=8 expect:station.x=20.5 shot:west hold:D wait:6 release:D wait:0.3 expect:camera.x=33 expect:station.x=20.5 shot:east"
+# Keep Jet held after returning from a shaft. Cross the cut and reverse
+# at both walls, checking the miner rather than the clamped camera.
+run "surface with jet" mine.scene \
+  "wait:0.3 hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 hold:W wait:1.6 expect:Mine.depth=0 hold:A wait:4.5 release:A wait:0.3 expect:rig.x<1 hold:D wait:8 release:D wait:0.3 expect:rig.x>40 release:W hold:A wait:1 release:A wait:0.3 expect:rig.x<36 expect:Mine.depth=0"
 run "extract" mine.scene \
   "wait:0.2 shot:pad hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 expect:Mine.cargo=6 shot:shaft hold:W wait:1 release:W expect:Mine.bank=6 expect:Mine.cargo=0 key:B wait:0.2 expect:Mine.tank=1 key:L wait:0.5 expect:Mine.bank=2 expect:Mine.tank=1 expect:Mine.cuts=4 hold:S wait:0.41 release:S wait:0.5 expect:Mine.depth=6 expect:Mine.cargo=0"
 run "rescue" mine.scene \
