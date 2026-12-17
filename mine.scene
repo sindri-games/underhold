@@ -15917,6 +15917,240 @@
         }
       },
       "parent": "workshop"
+    },
+    {
+      "id": "purchase-0",
+      "name": "purchase-0",
+      "transform_3d": {
+        "position": [
+          0,
+          0.23,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.15,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "purchase-1",
+      "name": "purchase-1",
+      "transform_3d": {
+        "position": [
+          0,
+          0.08000000000000002,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.15,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "purchase-2",
+      "name": "purchase-2",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.06999999999999998,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.15,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "purchase-3",
+      "name": "purchase-3",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.21999999999999995,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.15,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "purchase-4",
+      "name": "purchase-4",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.37,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.15,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
+    },
+    {
+      "id": "dismiss",
+      "name": "dismiss",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.64,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.03,
+          0.21,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 122,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        }
+      },
+      "parent": "workshop"
     }
   ]
 }

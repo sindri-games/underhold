@@ -14,6 +14,16 @@ Hold **S** until you cut the quartz at four metres. Release it and fall into the
 - **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. Your tunnels, relays, purchases and bank survive.
 - **L** at the station reloads the survey. Closing the game abandons the current sortie. You resume at the surface.
 
+## Mobile browser
+
+Open the WebGPU build on a phone or tablet in landscape. Turning upright suspends movement and oxygen use until you turn back. Desktop browsers, including narrow windows and touchscreen laptops, keep the keyboard and mouse layout.
+
+- Steer with the left thumb. Hold **Dig** to descend and **Jet** to fly back. Slide between the arrows to reverse.
+- Tap **Jump** while running or sliding against a wall. Hold **Drill** while steering for a horizontal cut, or combine **Jet** and **Drill** to mine overhead.
+- Tap **Cable** to toggle laying. **Build** places a relay underground and buys the reserve tank on the surface.
+- Use **Shop / Send** at the station to open equipment. Tap a row to buy, then the footer to close. Hold **Shop / Send** on a powered relay to secure cargo. **Log** opens the survey journal at the station.
+- For rescue, hold **SOS** until the bar fills and release on the button. Slide off to cancel. Rescue costs your loose cargo.
+
 ## Run locally
 
 Use sibling checkouts and the Rust toolchain declared by Sindri. Linux builds need pkg-config, ALSA and libudev development packages. Captures need a Vulkan driver such as Mesa lavapipe.
@@ -27,6 +37,8 @@ git -C ../sindri-engine checkout "$(cat .sindri-engine)"
 
 The Linux CI archive contains the player and game together. Extract it and run `./sindri-player underhold`. For the WebGPU archive, extract its contents into a directory named `underhold` and serve the parent on localhost. Visit `/underhold/` in a WebGPU browser.
 
+When exporting locally for phones, run `python tools/mobile.py <export-directory>` after `sindri-export`. CI does this automatically. The browser adapter in `web/controls.js` checks mobile browser signals and touch capability before adding the pad. It routes each finger to the existing Sindri keyboard mapping. Since the pinned player exposes touch contacts but no mobile-device query, the adapter signals touch prompts at startup with simultaneous U and M presses. Workshop hit testing stays in Sindri. Gameplay and saves are shared with desktop.
+
 ## Develop and verify
 
 ```sh
@@ -39,7 +51,7 @@ tests/play.sh
 python tests/network.py ../sindri-engine/target/debug/sindri tests/shots
 ```
 
-The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through the journal, workshop and a descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
+The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through desktop and mobile play, including two simultaneous contacts, touch cancellation, workshop taps and a powered descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
 
 ## Architecture
 

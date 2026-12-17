@@ -23,6 +23,7 @@ shared fn cell_size() -> number { return 18 + Stock.capacitor * 12; }
 shared fn hold_size() -> number { return 6 + Stock.rack * 4; }
 
 script Workshop {
+    var offers: List<Entity> = [];
     var journal: bool = false;
     var heading: Entity = null;
     var sites: List<String> = ["X -2    10 m", "X +7    19 m", "X +5    34 m"];
@@ -54,6 +55,7 @@ script Workshop {
         balance = World.find("balance");
         footer = World.find("footer");
         for i in 0..5 { rows.push(World.find("item-" + i)); costs.push(World.find("cost-" + i)); }
+        for i in 0..5 { offers.push(World.find("purchase-" + i)); }
         Stock.open = false;
         refresh();
         World.set_active(panel,false);
@@ -61,6 +63,11 @@ script Workshop {
 
     fn owned(i: number) -> bool {
         return Save.number(SLOT + keys[i],0) > 0;
+    }
+
+    fn message(words: String, mobile: String) {
+        if Controls.mobile { Ui.set_text(footer,mobile + "    /    Tap to close"); }
+        else { Ui.set_text(footer,words); }
     }
 
     fn logbook() {
@@ -83,7 +90,7 @@ script Workshop {
         if Mine.decoded > 0 && Archive.found == 3 { ending = "Three knocks. From inside your helmet."; }
         Ui.set_text(rows[4],ending);
         Ui.set_text(costs[4]," ");
-        Ui.set_text(footer,"C   Lay cable as you move      J   Return");
+        message("C   Lay cable as you move      J   Return","Lay cable as you move");
     }
 
     fn render() {
@@ -94,7 +101,9 @@ script Workshop {
             if quartz[i] > 0 { price += " + 1 quartz"; }
             if crystal[i] > 0 { price += " + 1 crystal"; }
             if owned(i) { price = "INSTALLED"; }
-            Ui.set_text(rows[i],"[ " + (i + 1) + " ]     " + labels[i]);
+            var label = "[ " + (i + 1) + " ]     " + labels[i];
+            if Controls.mobile { label = labels[i]; }
+            Ui.set_text(rows[i],label);
             Ui.set_text(costs[i],price);
         }
     }
@@ -102,7 +111,7 @@ script Workshop {
     fn buy(i: number) {
         if owned(i) { return; }
         if Mine.bank < alloy[i] || Stock.quartz < quartz[i] || Stock.crystal < crystal[i] {
-            Ui.set_text(footer,"Insufficient stores    /    E   Return");
+            message("Insufficient stores    /    E   Return","Insufficient stores");
             return;
         }
         Mine.bank -= alloy[i];
@@ -115,10 +124,18 @@ script Workshop {
         refresh();
         render();
         Audio.play("dock.wav",0.5);
-        Ui.set_text(footer,"Installed    /    E   Return");
+        message("Installed    /    E   Return","Installed");
     }
 
     fn update(dt: number) {
+        if Input.Keyboard.just_pressed("U") && Input.Keyboard.just_pressed("M") {
+            Controls.mobile = true;
+        }
+        if Controls.mobile && Stock.open && Ui.is_pressed(World.find("dismiss")) {
+            Stock.open = false;
+            World.set_active(panel,false);
+            return;
+        }
         let log_key = Input.Keyboard.just_pressed("J");
         if Mine.depth == 0 && (Input.Keyboard.just_pressed("E") || log_key) {
             journal = log_key;
@@ -127,10 +144,15 @@ script Workshop {
             if Stock.open && journal { logbook(); }
             else if Stock.open {
                 render();
-                Ui.set_text(footer,"1 - 5   Install equipment      E   Return");
+                message("1 - 5   Install equipment      E   Return","Tap a row to install");
             }
         }
         if !Stock.open || journal { return; }
+        if Controls.mobile {
+            for i in 0..5 {
+                if Ui.is_pressed(offers[i]) { buy(i); }
+            }
+        }
         if Input.Keyboard.just_pressed("Digit1") { buy(0); }
         if Input.Keyboard.just_pressed("Digit2") { buy(1); }
         if Input.Keyboard.just_pressed("Digit3") { buy(2); }

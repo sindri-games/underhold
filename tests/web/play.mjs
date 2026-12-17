@@ -1,3 +1,4 @@
+import { playMobile, checkTouchDesktop } from './mobile.mjs';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 import { mkdir } from 'node:fs/promises';
@@ -43,6 +44,7 @@ function poweredShaft(bytes) {
 try {
   for (const [name, viewport] of [
     ['desktop', { width: 960, height: 540 }],
+    ['mobile', { width: 960, height: 540 }],
   ]) {
     const mobile = name === 'mobile';
     const context = await browser.newContext({
@@ -69,6 +71,14 @@ try {
     await page.waitForTimeout(1500);
     const canvas = page.locator('#sindri-canvas');
     const start = await canvas.screenshot({ path: `${out}/${name}-start.png` });
+    if (mobile) {
+      await playMobile(page, canvas, start, out, difference, poweredShaft);
+      assert.deepEqual(errors, []);
+      await context.close();
+      continue;
+    }
+    assert.equal(await page.locator('#touch-pad').count(), 0, 'Desktop has no pad');
+    await checkTouchDesktop(browser, await page.locator("#underhold-input").textContent());
     // In this framing the second row ends at y=383. Any bright seam
     // below it reveals hidden rock, even if it is just one pixel wide.
     const surface = PNG.sync.read(start);

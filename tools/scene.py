@@ -485,6 +485,26 @@ def scene():
             },
         )
         entities[-1]["parent"] = "workshop"
+    # Hit targets follow the same panel coordinates as the visible rows.
+    for i in range(6):
+        close = i == 5
+        add(
+            "dismiss" if close else f"purchase-{i}",
+            0,
+            -0.64 if close else 0.23 - 0.15 * i,
+            2.03,
+            0.21 if close else 0.15,
+            {
+                "sindri.ui.image": dict(
+                    texture="art/grit.png",
+                    tint=[1, 1, 1, 0],
+                    layer=122,
+                    anchor="center",
+                ),
+                "sindri.ui.button": dict(label=""),
+            },
+        )
+        entities[-1]["parent"] = "workshop"
     Path("mine.scene").write_text(
         json.dumps(
             dict(format_version=10, metadata=dict(name="Underhold"), entities=entities),
