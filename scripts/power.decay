@@ -109,7 +109,7 @@ script Cable {
         }
         if cursor < Supply.installed { return; }
         Supply.ready = true;
-        if Input.Keyboard.just_pressed("C") {
+        if !Stock.open && Input.Keyboard.just_pressed("C") {
             Supply.laying = !Supply.laying;
             shortage = 0;
             last = -1;
@@ -130,7 +130,7 @@ script Cable {
         shortage -= dt;
         var mode = "C   Cable";
         if Supply.laying { mode = "C   Laying"; }
-        var status = "SURFACE BUS";
+        var status = "J   Field log";
         if y >= 0 {
             status = "NO LINE";
             if wire(x,y) >= 0 { status = "DISCONNECTED"; }

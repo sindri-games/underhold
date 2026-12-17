@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner, conduit, geology
+    from . import shadows, instruments, miner, conduit, geology, recorders
 else:
-    import shadows, instruments, miner, conduit, geology
+    import shadows, instruments, miner, conduit, geology, recorders
 from PIL import Image
 
 SEED = 731
@@ -87,6 +87,11 @@ def sounds():
         "ore": [(0, 659, 0.13), (0.055, 988, 0.14), (0.11, 1318, 0.22)],
         "dock": [(0, 220, 0.32), (0.09, 330, 0.31), (0.18, 440, 0.48)],
         "alarm": [(0, 311, 0.18), (0.19, 233, 0.26)],
+        "knocks": [
+            (t + delay, hz, length)
+            for t in (0, 0.29, 0.76)
+            for delay, hz, length in [(0, 137, 0.17), (0, 453, 0.05), (0.05, 83, 0.32)]
+        ],
     }
     for name, notes in tones.items():
         rng = random.Random(3)
@@ -215,6 +220,30 @@ def scene():
                 tiles=geology.deposits(survey(SEED), WIDTH, SEED),
                 layer=1,
             )
+        },
+    )
+    recorders.bake()
+    sites = [None] * (WIDTH * DEPTH)
+    for i, (x, depth) in enumerate(recorders.SITES):
+        sites[(depth - 1) * WIDTH + x] = i
+    add(
+        "recorders",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/recorders.png",
+                palette=recorders.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=sites,
+                layer=-1,
+            ),
+            "sindri.script": dict(
+                source="scripts/archive.decay", script="Recorder", properties={}
+            ),
         },
     )
     conduit.bake()

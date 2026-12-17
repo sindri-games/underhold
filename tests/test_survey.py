@@ -38,3 +38,22 @@ class Survey(unittest.TestCase):
                 self.assertGreaterEqual(i // WIDTH + 1, THERMAL)
                 self.assertIn(cells[i], (2, 3))
         self.assertEqual(seams[31 * WIDTH + 20], 1)
+
+    def test_recorders_in_open_caves(self):
+        from tools.recorders import SITES
+        import re
+
+        cells = survey(SEED)
+        source = Path("scripts/archive.decay").read_text()
+        menu = Path("scripts/workshop.decay").read_text()
+        for key, axis in zip(("xs", "depths"), zip(*SITES)):
+            self.assertEqual(
+                json.loads(
+                    re.search(r"var " + key + r": List<number> = (.*);", source)[1]
+                ),
+                list(axis),
+            )
+        for x, depth in SITES:
+            self.assertIsNone(cells[(depth - 1) * WIDTH + x])
+            self.assertIsNotNone(cells[depth * WIDTH + x])
+            self.assertIn(f"X {x-20:+}    {depth} m", menu)

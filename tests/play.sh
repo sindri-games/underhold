@@ -54,4 +54,6 @@ run "uplink" mine.scene \
   "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
 run "cooled" mine.scene \
   "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+run "field log" mine.scene \
+  "wait:0.3 key:J wait:0.2 key:Digit1 expect:Stock.open=1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:1.25 release:S wait:0.5 shot:recorder hold:A wait:0.44 release:A wait:0.5 expect:Archive.found=1 expect:Supply.spare=12 key:R wait:0.5 key:L wait:0.6 expect:Archive.found=1 expect:Supply.spare=12 key:J wait:0.2 shot:journal"
 exit "$failed"

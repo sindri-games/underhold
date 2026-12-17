@@ -65,6 +65,21 @@ try {
       }
     }
     await canvas.click({ position: { x: 10, y: 10 } });
+    async function tap(key) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(300);
+      await page.keyboard.up(key);
+      await page.waitForTimeout(300);
+    }
+    await tap('j');
+    const journal = await canvas.screenshot({ path: `${out}/journal.png` });
+    assert(difference(start, journal) > 0.2, 'Journal should open');
+    await tap('j');
+    await tap('e');
+    const shop = await canvas.screenshot({ path: `${out}/workshop.png` });
+    assert(difference(journal, shop) > 0.01, 'Workshop should show different entries');
+    await tap('e');
+    await tap('c');
     await page.keyboard.down('s');
     await page.waitForTimeout(1800);
     await page.keyboard.up('s');

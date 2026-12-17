@@ -4,13 +4,13 @@ A single-player extraction game for Sindri. Survey 731 is a short playable proto
 
 ## First shift
 
-Hold **S** until you cut the quartz at four metres. Release it and fall into the cave below. Hold **W** to fly home and automatically refine them for six alloy. Any point on the surface connects to the station.
+Hold **S** until you cut the quartz at four metres. Release it and fall into the cave below. Hold **W** to fly home and automatically refine the deposits for six alloy. Any point on the surface connects to the station.
 
 - Run with **A/D**. Tap **Space** for a short hop or hold it for a higher jump. Press toward a wall while falling to slide, then press **Space** to kick away.
 - **S** drops through the station apron and drills down. Hold **F** to drill in the facing direction or **W + F** to cut overhead. Holding the left mouse button moves and drills toward the pointer.
 - Hold **W** to jet up a shaft. The ascent jets work even when the drill battery is empty. The apron catches you on the way back down.
 - Orange copper, cyan quartz and violet crystals refine into 2, 4 and 6 alloy. Your hold fits six deposits. Red vents cost 12 seconds of air.
-- **B** at the surface buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Cross it to refill. Deeper basalt costs two units of power per cut.
+- **B** at the surface buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Connect it to the surface with **C**, then cross it to refill. Deeper basalt costs two units of power per cut.
 - **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. Your tunnels, relays, purchases and bank survive.
 - **L** at the station reloads the survey. Closing the game abandons the current sortie. You resume at the surface.
 
@@ -38,7 +38,7 @@ python -m unittest discover -s tests
 tests/play.sh
 ```
 
-The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through a descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
+The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through the journal, workshop and a descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
 
 ## Architecture
 
@@ -74,3 +74,9 @@ The workshop owns the price list and persistent component balances. The rig keep
 West of the station, a winding fault marked with pale mint cracks can be drilled without battery charge. Gold glints mark double-yield deposits. A rich vein still fits one cargo slot. Rich ore becomes common below the Violet Fault, but at 31 m the thermal rift doubles air consumption. From 39 m it triples. The oxygen clock estimates time at the current rate. A live cable supplies cooling on its own tile, even without a relay. Only a connected relay actually refills the suit.
 
 The geology layer is generated independently from the original survey. Cutting a tile clears both its collider and its deposit markings. Restoring a cut clears the markings again. This keeps existing saved tunnels aligned.
+
+## The missing survey crew
+
+Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home and read the completed log for the ending.
+
+Recorder IDs stay fixed across saves. Only the three receipt flags and the rewards are stored. On a change in live cable count, each silent site checks its own grid cell for power. The field log shares the workshop panel and locks out purchases until closed.
