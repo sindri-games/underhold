@@ -34,7 +34,6 @@ script Rig {
     var cargo_meter: Entity = null;
     var compact: bool = false;
     var pulse: number = 0;
-    var station: Entity = null;
     var charge: Entity = null;
     var hold: Entity = null;
     var bank: Entity = null;
@@ -98,7 +97,6 @@ script Rig {
         rift = World.find("rift");
         air_meter = World.find("air-meter");
         cargo_meter = World.find("cargo-meter");
-        station = World.find("station");
         charge = World.find("charge");
         hold = World.find("hold");
         bank = World.find("bank");
@@ -112,11 +110,12 @@ script Rig {
         Mine.decoded = Save.number(SLOT + "decoded", 0);
         Mine.cuts = Save.number(SLOT + "cuts", 0);
         Mine.relays = Save.number(SLOT + "relays", 0);
+        load_town();
         air = capacity();
         power = cell_size();
     }
 
-    fn capacity() -> number { return 45 + 25 * Mine.tank; }
+    fn capacity() -> number { return 45 + 25 * Mine.tank + 20 * Town.oxygen; }
 
     // Restore in bounded batches even for a fully excavated survey.
     fn restore() {
@@ -243,6 +242,11 @@ script Rig {
         Physics.move_character(this.entity, Vec2(0, 0), false);
         col = 20;
         Mine.depth = 0;
+        let salvaged = floor(Mine.cargo / 2) * Town.diner;
+        if salvaged > 0 {
+            Mine.bank += salvaged;
+            Save.set_number(SLOT + "bank",Mine.bank);
+        }
         Mine.cargo = 0;
         load = 0;
         quartz = 0;
@@ -251,12 +255,23 @@ script Rig {
         Mine.recovered += 1;
         pose("recover", 0.62);
         dock();
-        say("Rescued. Cargo lost, relays intact.");
+        if salvaged > 0 { say("Diner crew recovered " + salvaged + " alloy"); }
+        else { say("Rescued. Cargo lost, relays intact."); }
         Audio.play("alarm.wav", 0.7);
     }
 
     fn build() {
         if Mine.depth == 0 {
+            let site = site_id(col);
+            if site != "" {
+                if site_open(site) { say(site_service(site)); return; }
+                if !rebuild(site) { say("Need " + site_price(site)); return; }
+                pose("build",0.58);
+                this.particles.emit(20);
+                Audio.play("dock.wav",0.65);
+                say("Reopened   /   " + site_name(site));
+                return;
+            }
             if Mine.tank > 0 { say("Reserve tank installed"); return; }
             if Mine.bank < 4 { say("Extract 4 alloy for a reserve tank"); return; }
             Mine.bank -= 4;
@@ -303,7 +318,7 @@ script Rig {
                 load += 1;
                 if tile == 5 { quartz += grade; }
                 if tile == 6 { crystal += grade; }
-                let yield_value = (tile - 3) * 2 * grade;
+                let yield_value = (tile - 3) * 2 * grade + Town.foundry;
                 Mine.cargo += yield_value;
                 Audio.play("ore.wav", 0.55);
                 var ore = "Copper";
@@ -430,6 +445,9 @@ script Rig {
             grounded = false;
         } else {
             vy = max(-15, vy - 26 * dt);
+            // Let ground snap hold the apron. Pushing down on long runs can
+            // sink the boots into its one-way collider and trap the miner.
+            if grounded && Mine.depth == 0 && vertical == 0 { vy = 0; }
             if wall != 0 { vy = max(-3, vy); }
         }
         if vertical > 0 {
@@ -457,7 +475,6 @@ script Rig {
         lamp.transform.position.y = this.transform.position.y;
         camera.transform.position.x = clamp(this.transform.position.x, 8, 33);
         camera.transform.position.y = clamp(this.transform.position.y, -45, 0.5);
-        station.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.96;
         rift.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.72;
         rift.transform.position.y = min(-8, camera.transform.position.y * 0.89 - 4);
         pulse += dt;

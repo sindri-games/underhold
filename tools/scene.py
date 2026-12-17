@@ -14,6 +14,7 @@ else:
 from PIL import Image
 
 SEED = 731
+LOTS = {"foundry": 5, "diner": 24, "oxygen": 35}
 WIDTH, DEPTH = 41, 48
 NAMES = "shale fault basalt seam copper quartz bloom gas".split()
 
@@ -45,6 +46,12 @@ def survey(seed):
 def art():
     instruments.bake()
     for asset, columns, rows, names in [
+        (
+            "town",
+            3,
+            2,
+            [f"{lot}-{state}" for state in ("open", "ruin") for lot in LOTS],
+        ),
         ("equipment", 3, 1, ["pilot", "relay", "signal"]),
         (
             "lode",
@@ -323,8 +330,48 @@ def scene():
             )
         },
     )
+    # Keep the station at its authored scale. Extend the horizon beyond
+    # both ends of the panorama using the unoccupied valley in its centre.
+    centre = WIDTH / 2
+    station_y, span, height = 2.56, 22.5, 8.05
+    for side, direction in [("west", -1), ("east", 1)]:
+        add(
+            "horizon-" + side,
+            centre + direction * span,
+            station_y,
+            span,
+            height,
+            {
+                "sindri.sprite": dict(
+                    texture="art/station.png",
+                    layer=-7,
+                    shader="art/horizon.wgsl",
+                    shader_params=[direction, 0, 0, 0],
+                )
+            },
+        )
+    # Align the two rows by the bottom of their steel foundations. Both
+    # versions occupy the same non-blocking lot behind the player.
+    for lot, column in LOTS.items():
+        size = 5.5
+        for state, base in [("open", 469), ("ruin", 477)]:
+            name = f"{lot}-{state}"
+            sprite = dict(texture="art/town.png#" + name, layer=-4)
+            if state == "open":
+                sprite.update(
+                    shader="art/town.wgsl",
+                    shader_params=[int(lot == "foundry"), int(lot == "diner"), 0, 0],
+                )
+            add(
+                name,
+                column + 0.5,
+                (base / 512 - 0.5) * size,
+                size,
+                size,
+                {"sindri.sprite": sprite},
+            )
     for name, x, y, w, h, layer in [
-        ("station", 20.5, 2.56, 22.5, 8.05, -6),
+        ("station", centre, station_y, span, height, -6),
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
         ("glow", 20.5, 0.5, 5, 5, 4),

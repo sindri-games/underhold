@@ -34,6 +34,14 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
             if Archive.found == 3 { words = "Survey complete    /    Open Log"; }
         }
     }
+    if Mine.depth == 0 && site_id(col) != "" {
+        let id = site_id(col);
+        var action = "B   Restore";
+        if Controls.mobile { action = "Build"; }
+        Ui.set_text(guide,site_name(id));
+        if site_open(id) { words = site_service(id); }
+        else { words = action + "    /    " + site_price(id); }
+    }
     if remaining > 0 { words = notice; }
     if Archive.prompt < 0 { words = "Recorder    /    Connect to surface"; }
     if Archive.prompt == 1 { words = "Log 1 transmitted    /    +8 m cable"; }

@@ -172,6 +172,15 @@ script Cable {
             }
         }
         var text = mode + "   " + Supply.spare + " m    /    " + status;
+        if y < 0 && !Stock.open {
+            let site = site_id(x);
+            if site != "" {
+                text = site_service(site);
+                if site_open(site) {
+                    text = "OPEN    /    Town " + (Town.diner + Town.foundry + Town.oxygen) + " of 3";
+                }
+            }
+        }
         if shortage > 0 { text = "Cable empty    /    2 alloy per 8 m"; }
         Ui.set_text(readout,text);
     }

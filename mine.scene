@@ -14397,6 +14397,265 @@
       }
     },
     {
+      "id": "horizon-west",
+      "name": "horizon-west",
+      "transform_3d": {
+        "position": [
+          -2.0,
+          2.56,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22.5,
+          8.05,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/station.png",
+          "layer": -7,
+          "shader": "art/horizon.wgsl",
+          "shader_params": [
+            -1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "horizon-east",
+      "name": "horizon-east",
+      "transform_3d": {
+        "position": [
+          43.0,
+          2.56,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22.5,
+          8.05,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/station.png",
+          "layer": -7,
+          "shader": "art/horizon.wgsl",
+          "shader_params": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "foundry-open",
+      "name": "foundry-open",
+      "transform_3d": {
+        "position": [
+          5.5,
+          2.2880859375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#foundry-open",
+          "layer": -4,
+          "shader": "art/town.wgsl",
+          "shader_params": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "foundry-ruin",
+      "name": "foundry-ruin",
+      "transform_3d": {
+        "position": [
+          5.5,
+          2.3740234375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#foundry-ruin",
+          "layer": -4
+        }
+      }
+    },
+    {
+      "id": "diner-open",
+      "name": "diner-open",
+      "transform_3d": {
+        "position": [
+          24.5,
+          2.2880859375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#diner-open",
+          "layer": -4,
+          "shader": "art/town.wgsl",
+          "shader_params": [
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "diner-ruin",
+      "name": "diner-ruin",
+      "transform_3d": {
+        "position": [
+          24.5,
+          2.3740234375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#diner-ruin",
+          "layer": -4
+        }
+      }
+    },
+    {
+      "id": "oxygen-open",
+      "name": "oxygen-open",
+      "transform_3d": {
+        "position": [
+          35.5,
+          2.2880859375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#oxygen-open",
+          "layer": -4,
+          "shader": "art/town.wgsl",
+          "shader_params": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "oxygen-ruin",
+      "name": "oxygen-ruin",
+      "transform_3d": {
+        "position": [
+          35.5,
+          2.3740234375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          5.5,
+          5.5,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/town.png#oxygen-ruin",
+          "layer": -4
+        }
+      }
+    },
+    {
       "id": "station",
       "name": "station",
       "transform_3d": {
