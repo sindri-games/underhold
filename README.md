@@ -10,9 +10,21 @@ Hold **S** until you cut the quartz at four metres. Release it and fall into the
 - **S** drops through the station apron and drills down. Hold **F** to drill in the facing direction or **W + F** to cut overhead. Holding the left mouse button moves and drills toward the pointer.
 - Hold **W** to jet up a shaft. The ascent jets work even when the drill battery is empty. The apron catches you on the way back down.
 - Orange copper, cyan quartz and violet crystals refine into 2, 4 and 6 alloy. Your hold fits six deposits. Red vents cost 12 seconds of air.
-- **B** at the surface buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Connect it to the surface with **C**, then cross it to refill. Deeper basalt costs two units of power per cut.
-- **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. Your tunnels, relays, purchases and bank survive.
+- **B** at a surface ruin restores it. Elsewhere on the surface it buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Connect it to the surface with **C**, then cross it to refill. Deeper basalt costs two units of power per cut.
+- **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. The diner crew can salvage some alloy. Your tunnels, relays, purchases and bank survive.
 - **L** at the station reloads the survey. Closing the game abandons the current sortie. You resume at the surface.
+
+## Rebuilding the town
+
+Walk in front of a boarded building to see the service and price. Press **B** or tap **Build** to spend banked materials. You can restore the lots in any order. The services are permanent and apply automatically. Station 01 starts operational.
+
+| Building | Surface X | Cost | Service |
+|---|---:|---|---|
+| Night Shift Diner | +4 | 6 alloy | The crew recovers half the loose alloy on rescue, rounded down. Components and the signal are still lost. |
+| West Foundry | −15 | 10 alloy + 1 quartz | Each new ore deposit yields one additional alloy, including when sent through a relay. |
+| Oxygen Garden | +15 | 12 alloy + 1 crystal | Full tanks hold 20 extra seconds of air. Stacks with the reserve tank. |
+
+Your first six alloy can buy a diner restoration or an underground relay. Rebuilding never uses loose cargo. Ownership is saved under the existing survey prefix with one flag per lot. Old saves start with all three ruins.
 
 ## Mobile browser
 
@@ -20,7 +32,7 @@ Open the WebGPU build on a phone or tablet in landscape. Turning upright suspend
 
 - Steer with the left thumb. Hold **Dig** to descend and **Jet** to fly back. Slide between the arrows to reverse.
 - Tap **Jump** while running or sliding against a wall. Hold **Drill** while steering for a horizontal cut, or combine **Jet** and **Drill** to mine overhead.
-- Tap **Cable** to toggle laying. **Build** places a relay underground and buys the reserve tank on the surface.
+- Tap **Cable** to toggle laying. **Build** places a relay underground and restores a ruin when you stand in front of it. Away from ruins, it buys the reserve tank on the surface.
 - Use **Shop / Send** at the station to open equipment. Tap a row to buy, then the footer to close. Hold **Shop / Send** on a powered relay to secure cargo. **Log** opens the survey journal at the station.
 - For rescue, hold **SOS** until the bar fills and release on the button. Slide off to cancel. Rescue costs your loose cargo.
 
@@ -58,7 +70,7 @@ The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assert
 - [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. Sindri merges solid tiles into collision shapes. The Character 2D controller sweeps the miner against the changing rock, one-way apron and fixed boundaries. Decay integrates gravity and acceleration at the engine simulation step, reads contacts and requests displacement. Grid coordinates drive mining and triggers. Jump requests buffer for 120 ms and remain available for 100 ms after leaving a ledge.
 - [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
 - Sindri Save keys under `underhold.731.v1.` record the bank, tank, decoded signal, counts and an ordered edit log. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
-- This first slice has a single baked seed, two geological bands, one equipment purchase and self-powered relays. There are no power grids, lifts, creatures, seed chooser or Android controls yet. The complete public demo is a later milestone.
+- This first slice has one baked seed, three geological regions, a five-item workshop, a surface-fed power grid and three restorable buildings. Lifts, creatures and a seed chooser remain future work. The complete public demo is a later milestone.
 
 ## Visibility
 
