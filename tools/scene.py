@@ -188,7 +188,8 @@ def scene():
     # The station apron catches a returning miner above an open shaft.
     deck = collider(WIDTH / 2, 0.05)
     deck["sindri.physics2d.one_way"] = dict(normal=[0, 1], angle=0.7853982)
-    add("apron", WIDTH / 2, -0.05, 1, 1, deck)
+    # A two-centimetre lip clears the character skin at exposed rock corners.
+    add("apron", WIDTH / 2, -0.03, 1, 1, deck)
     add("bottom", WIDTH / 2, -DEPTH - 0.5, 1, 1, collider(WIDTH / 2, 0.5))
     for name, x in [("west", -0.5), ("east", WIDTH + 0.5)]:
         add(name, x, -20, 1, 1, collider(0.5, 32))
@@ -327,7 +328,7 @@ def scene():
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
         ("glow", 20.5, 0.5, 5, 5, 4),
-        ("rig", 20.5, 0.5, 1.333333, 1.333333, 5),
+        ("rig", 20.5, 0.52, 1.333333, 1.333333, 5),
     ]:
         add(
             name,

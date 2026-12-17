@@ -81,3 +81,7 @@ The geology layer is generated independently from the original survey. Cutting a
 Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home and read the completed log for the ending.
 
 Recorder IDs stay fixed across saves. Only the three receipt flags and the rewards are stored. On a change in live cable count, each silent site checks its own grid cell for power. The field log shares the workshop panel and locks out purchases until closed.
+
+## Regression routes
+
+The campaign in `tests/play.sh` uses ordinary movement and shop inputs from a fresh world. It crosses the starting shaft after rescue, visits all three recorders, installs carbide and a flux cell, and returns the signal. The station apron sits 0.02 m above rock so that walking across a cut clears the character controller's collision margin. Keep the rig spawn and rescue heights aligned with it.
