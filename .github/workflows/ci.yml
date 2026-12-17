@@ -98,6 +98,9 @@ jobs:
           tools-bin/sindri-export underhold "$RUNNER_TEMP/export"
           test -s "$RUNNER_TEMP/export/index.html"
           find "$RUNNER_TEMP/export/assets" -name rig.decay -print -quit | grep -q .
+          for sound in underhold/*.wav; do
+            grep -Fq "${sound##*/}" "$RUNNER_TEMP/export/assets/sindri.manifest"
+          done
       - name: Package Linux player and game
         run: |
           mkdir -p linux
