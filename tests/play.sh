@@ -67,4 +67,15 @@ carbide="hold:W wait:3.6 release:W wait:0.5 key:E wait:0.2 key:Digit2 key:E wait
 centre="hold:W wait:6 release:W wait:0.5 hold:A wait:0.91 release:A wait:0.4 hold:S wait:10 release:S wait:0.3 hold:W wait:7 release:W wait:0.4"
 last="key:E wait:0.2 key:Digit5 key:E wait:0.3 expect:Stock.capacitor=1 hold:S wait:9 release:S hold:W wait:7 release:W wait:0.4 expect:Mine.decoded=1 key:J wait:0.25 shot:ending"
 run "campaign" mine.scene "$west $east $rift $carbide $centre $last"
+# Pay from two real hauls, reopen all three lots, reload, then rescue a
+# single quartz deposit. The foundry adds one and the crew salvages two.
+funds="wait:0.3 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.5 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.5 expect:Mine.bank=30 expect:Stock.crystal=3 expect:Stock.quartz=2"
+garden="hold:D wait:2.7 release:D wait:0.6 shot:garden-ruin key:B wait:3 expect:Town.oxygen=1 expect:Mine.air_left=65 expect:Stock.crystal=2 expect:Mine.bank=18 shot:garden-open"
+diner="hold:A wait:2 release:A wait:0.6 shot:diner-ruin key:B wait:3 expect:Town.diner=1 expect:Mine.bank=12 shot:diner-open"
+foundry="hold:A wait:3.4 release:A wait:0.6 shot:foundry-ruin key:B wait:3 expect:Town.foundry=1 expect:Stock.quartz=1 expect:Mine.bank=2 shot:foundry-open key:B wait:0.3 expect:Mine.bank=2"
+town="key:L wait:1 expect:Town.diner=1 expect:Town.oxygen=1 expect:Town.foundry=1 expect:Mine.bank=2 expect:Mine.air_left=65 shot:town"
+salvage="hold:A wait:0.18 release:A wait:0.3 hold:S wait:0.4 release:S wait:0.5 expect:Mine.cargo=5 key:R wait:0.5 expect:Mine.bank=4 expect:Stock.quartz=1 key:L wait:0.7 expect:Mine.bank=4"
+run "rebuild" mine.scene "$funds $garden $diner $foundry $town $salvage"
+run "unfunded" mine.scene \
+  "wait:0.2 hold:D wait:0.74 release:D wait:0.3 key:B wait:0.3 expect:Mine.bank=0 expect:Town.diner=0 expect:Mine.tank=0"
 exit "$failed"

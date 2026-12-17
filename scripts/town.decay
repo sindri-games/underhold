@@ -1,0 +1,86 @@
+// Each restored facility has a permanent service. Save only the ownership
+// flags. The artwork and local prompts follow those flags on every load.
+state Town {
+    var diner: number = 0;
+    var foundry: number = 0;
+    var oxygen: number = 0;
+    var diner_col: number = 0;
+    var foundry_col: number = 0;
+    var oxygen_col: number = 0;
+}
+
+shared fn site_id(col: number) -> String {
+    if abs(col - Town.diner_col) <= 2 { return "diner"; }
+    if abs(col - Town.foundry_col) <= 2 { return "foundry"; }
+    if abs(col - Town.oxygen_col) <= 2 { return "oxygen"; }
+    return "";
+}
+
+shared fn site_name(id: String) -> String {
+    if id == "foundry" { return "WEST FOUNDRY"; }
+    if id == "oxygen" { return "OXYGEN GARDEN"; }
+    return "NIGHT SHIFT DINER";
+}
+
+shared fn site_service(id: String) -> String {
+    if id == "foundry" { return "+1 alloy per deposit"; }
+    if id == "oxygen" { return "+20 s oxygen"; }
+    return "Crew saves half your loose alloy";
+}
+
+shared fn site_open(id: String) -> bool {
+    if id == "foundry" { return Town.foundry > 0; }
+    if id == "oxygen" { return Town.oxygen > 0; }
+    return Town.diner > 0;
+}
+
+shared fn site_alloy(id: String) -> number {
+    if id == "foundry" { return 10; }
+    if id == "oxygen" { return 12; }
+    return 6;
+}
+
+shared fn site_price(id: String) -> String {
+    var price = "" + site_alloy(id) + " alloy";
+    if id == "foundry" { price += " + 1 quartz"; }
+    if id == "oxygen" { price += " + 1 crystal"; }
+    return price;
+}
+
+shared fn show_site(id: String) {
+    let open = site_open(id);
+    World.set_active(World.find(id + "-ruin"),!open);
+    World.set_active(World.find(id + "-open"),open);
+}
+
+shared fn load_town() {
+    Town.diner_col = floor(World.find("diner-ruin").transform.position.x);
+    Town.foundry_col = floor(World.find("foundry-ruin").transform.position.x);
+    Town.oxygen_col = floor(World.find("oxygen-ruin").transform.position.x);
+    Town.diner = Save.number(SLOT + "town.diner",0);
+    Town.foundry = Save.number(SLOT + "town.foundry",0);
+    Town.oxygen = Save.number(SLOT + "town.oxygen",0);
+    show_site("diner");
+    show_site("foundry");
+    show_site("oxygen");
+}
+
+shared fn rebuild(id: String) -> bool {
+    if site_open(id) || Mine.bank < site_alloy(id) { return false; }
+    if id == "foundry" {
+        if Stock.quartz < 1 { return false; }
+        Stock.quartz -= 1;
+        Save.set_number(SLOT + "quartz",Stock.quartz);
+        Town.foundry = 1;
+    } else if id == "oxygen" {
+        if Stock.crystal < 1 { return false; }
+        Stock.crystal -= 1;
+        Save.set_number(SLOT + "crystal",Stock.crystal);
+        Town.oxygen = 1;
+    } else { Town.diner = 1; }
+    Mine.bank -= site_alloy(id);
+    Save.set_number(SLOT + "bank",Mine.bank);
+    Save.set_number(SLOT + "town." + id,1);
+    show_site(id);
+    return true;
+}
