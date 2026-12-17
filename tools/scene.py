@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner
+    from . import shadows, instruments, miner, conduit
 else:
-    import shadows, instruments, miner
+    import shadows, instruments, miner, conduit
 from PIL import Image
 
 SEED = 731
@@ -168,7 +168,10 @@ def scene():
                         shape=dict(shape="box", half_extents=[w, h]),
                         offset=[0, offset],
                         friction=0,
-                        rotation=0, sensor=False, layers=dict(memberships=1,filter=4294967295),restitution=0,
+                        rotation=0,
+                        sensor=False,
+                        layers=dict(memberships=1, filter=4294967295),
+                        restitution=0,
                     )
                 ]
             )
@@ -181,6 +184,27 @@ def scene():
     add("bottom", WIDTH / 2, -DEPTH - 0.5, 1, 1, collider(WIDTH / 2, 0.5))
     for name, x in [("west", -0.5), ("east", WIDTH + 0.5)]:
         add(name, x, -20, 1, 1, collider(0.5, 32))
+    conduit.bake()
+    add(
+        "bus",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/bus.png",
+                palette=conduit.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=[None] * (WIDTH * DEPTH),
+                layer=-2,
+            ),
+            "sindri.script": dict(
+                source="scripts/power.decay", script="Cable", properties={}
+            ),
+        },
+    )
     equipment = [None] * (WIDTH * DEPTH)
     equipment[39 * WIDTH + 20] = 1
     add(
@@ -299,9 +323,9 @@ def scene():
     add(
         "readout",
         0,
-        0.155,
+        0.184,
         1.83,
-        0.254,
+        0.31,
         {
             "sindri.ui.shape": dict(
                 kind="rect", anchor="bottom", layer=89, fill=[0.002, 0.004, 0.012, 0.92]
@@ -313,6 +337,7 @@ def scene():
         ("charge", "bottom_left", 0.11, 0.079),
         ("hold", "bottom_right", -0.11, 0.154),
         ("bank", "bottom_right", -0.11, 0.079),
+        ("supply", "bottom", 0, 0.245),
         ("guide", "bottom", 0, 0.156),
         ("hint", "bottom", 0, 0.06),
     ]:

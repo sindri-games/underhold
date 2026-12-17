@@ -33,7 +33,7 @@ run "extract" mine.scene \
 run "rescue" mine.scene \
   "wait:0.2 hold:S wait:0.35 release:S expect:Mine.cargo=2 key:R wait:0.3 expect:Mine.recovered=1 expect:Mine.bank=0 expect:Mine.cargo=0 expect:Mine.cuts=2"
 run "relay" mine.scene \
-  "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 shot:relay hold:W wait:1 release:W key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 shot:restored"
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 expect:Mine.refills=0 key:C wait:0.15 expect:Supply.live=0 shot:relay hold:W wait:1 release:W wait:0.5 expect:Supply.live=6 key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 expect:Supply.live=6 expect:Mine.refills=1 shot:restored"
 run "signal" mine.scene \
   "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
 run "jump" mine.scene \

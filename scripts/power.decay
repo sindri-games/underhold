@@ -1,0 +1,143 @@
+// A wire is absent (-1), cold (0..15), or supplied (16..31).
+// The low four bits are visual connections. Only row zero feeds the grid.
+state Supply {
+    var installed: number = 0;
+    var live: number = 0;
+    var spare: number = 8;
+    var laying: bool = false;
+    var ready: bool = false;
+}
+
+script Cable {
+    var todo: List<number> = [];
+    var cursor: number = 0;
+    var rock: Entity = null;
+    var readout: Entity = null;
+    var last: number = -1;
+    var shortage: number = 0;
+
+    fn start() {
+        rock = World.find("rock");
+        readout = World.find("supply");
+        Supply.installed = Save.number(SLOT + "wires", 0);
+        Supply.spare = Save.number(SLOT + "spare", 8);
+        Supply.live = 0;
+        Supply.ready = false;
+        Supply.laying = false;
+    }
+
+    fn wire(x: number, y: number) -> number {
+        if x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT { return -1; }
+        return Grid.tile(this.entity, x, y);
+    }
+
+    fn queue(x: number, y: number) {
+        if wire(x,y) >= 0 { todo.push(y * WIDTH + x); }
+    }
+
+    fn neighbors(x: number, y: number) {
+        queue(x,y-1);
+        queue(x+1,y);
+        queue(x,y+1);
+        queue(x-1,y);
+    }
+
+    fn connect(pos: number) {
+        let x = pos % WIDTH;
+        let y = floor(pos / WIDTH);
+        let n = wire(x,y-1);
+        let e = wire(x+1,y);
+        let s = wire(x,y+1);
+        let w = wire(x-1,y);
+        var mask = 0;
+        if n >= 0 || y == 0 { mask += 1; }
+        if e >= 0 { mask += 2; }
+        if s >= 0 { mask += 4; }
+        if w >= 0 { mask += 8; }
+        let old = wire(x,y);
+        if old >= 16 || y == 0 || max(max(n,e),max(s,w)) >= 16 {
+            mask += 16;
+            if old < 16 {
+                Supply.live += 1;
+                neighbors(x,y);
+            }
+        }
+        if old != mask { Grid.set_tile(this.entity,x,y,mask); }
+    }
+
+    fn install(pos: number) {
+        let x = pos % WIDTH;
+        let y = floor(pos / WIDTH);
+        Grid.set_tile(this.entity,x,y,0);
+        neighbors(x,y);
+        todo.push(pos);
+    }
+
+    fn lay(x: number, y: number) {
+        if wire(x,y) >= 0 || Grid.tile(rock,x,y) >= 0 { return; }
+        if Supply.spare <= 0 {
+            if Mine.bank < 2 {
+                shortage = 3;
+                Supply.laying = false;
+                return;
+            }
+            Mine.bank -= 2;
+            Save.set_number(SLOT + "bank", Mine.bank);
+            Supply.spare = 8;
+        }
+        Supply.spare -= 1;
+        let pos = y * WIDTH + x;
+        install(pos);
+        Save.set_number(SLOT + "wire" + cursor, pos);
+        cursor += 1;
+        Supply.installed = cursor;
+        Save.set_number(SLOT + "wires", cursor);
+        Save.set_number(SLOT + "spare", Supply.spare);
+    }
+
+    fn update(dt: number) {
+        for i in 0..3 {
+            if cursor >= Supply.installed { break; }
+            install(Save.number(SLOT + "wire" + cursor,0));
+            cursor += 1;
+        }
+        for i in 0..20 {
+            if todo.length == 0 { break; }
+            let pos = todo[todo.length-1];
+            todo.pop();
+            connect(pos);
+        }
+        if cursor < Supply.installed { return; }
+        Supply.ready = true;
+        if Input.Keyboard.just_pressed("C") {
+            Supply.laying = !Supply.laying;
+            shortage = 0;
+            last = -1;
+            Audio.play("ore.wav",0.18);
+        }
+        let x = Mine.column;
+        let y = Mine.depth - 1;
+        let here = y * WIDTH + x;
+        if Supply.laying && y >= 0 && last != here {
+            // Bridge diagonal transitions through the open elbow.
+            if last >= 0 && abs(last % WIDTH - x) == 1 && abs(floor(last / WIDTH)-y) == 1 {
+                if Grid.tile(rock,x,floor(last / WIDTH)) < 0 { lay(x,floor(last / WIDTH)); }
+                else { lay(last % WIDTH,y); }
+            }
+            lay(x,y);
+        }
+        last = here;
+        shortage -= dt;
+        var mode = "C   Cable";
+        if Supply.laying { mode = "C   Laying"; }
+        var status = "SURFACE BUS";
+        if y >= 0 {
+            status = "NO LINE";
+            if wire(x,y) >= 0 { status = "DISCONNECTED"; }
+            if wire(x,y) >= 16 { status = "POWERED"; }
+        }
+        var text = mode + "   " + Supply.spare + " m    /    " + status;
+        if shortage > 0 { text = "Cable empty    /    2 alloy per 8 m"; }
+        Ui.set_text(readout,text);
+    }
+}

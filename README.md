@@ -54,3 +54,11 @@ The first row starts exposed to daylight. A second, dimmer row fades into darkne
 ## Character animation
 
 Run `python tools/preview.py Miner.html` and open the generated file to review the 19 named character clips, including the future movement poses. See [Miner motion](ART.md#miner-motion) for playback and integration details.
+
+## Surface grid
+
+**C** toggles cable laying. Turn it on at the station and descend, or start at an isolated relay and wire back to the surface. The first eight metres are free. Continuing past the end of the reel buys another eight metres for two banked alloy. Crossing installed cable costs nothing. Copper branches connect across shared edges. A red minus marks an isolated segment and a cyan plus marks power.
+
+**B** underground spends six alloy on a relay. Only a powered relay restores air and drill charge. Rescue leaves infrastructure intact. Existing saves keep all their purchases and relays, which now need a surface connection.
+
+The Cable script owns a separate sparse installation log and the bus tilemap. The low four bits select a directional mask. The next bit marks power. A bounded queue propagates power from the apron as segments are added, including on reload. Connectivity is derived and never serialized. This relies on cables being permanent.

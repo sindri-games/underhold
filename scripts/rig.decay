@@ -1,5 +1,7 @@
 // One depth unit is one cell. Row zero starts immediately below the apron.
 state Mine {
+    var column: number = 20;
+    var refills: number = 0;
     var depth: number = 0;
     var cargo: number = 0;
     var bank: number = 0;
@@ -12,12 +14,14 @@ state Mine {
     var decoded: number = 0;
 }
 
-const SLOT: String = "underhold.731.v1.";
-const WIDTH: number = 41;
-const HEIGHT: number = 48;
+shared const SLOT: String = "underhold.731.v1.";
+shared const WIDTH: number = 41;
+shared const HEIGHT: number = 48;
 
 script Rig {
     var rock: Entity = null;
+    var bus: Entity = null;
+    var supplied: bool = false;
     var hardware: Entity = null;
     var shade: Entity = null;
     var frontier: List<number> = [];
@@ -77,6 +81,8 @@ script Rig {
     }
 
     fn start() {
+        bus = World.find("bus");
+        Mine.refills = 0;
         hardware = World.find("hardware");
         shade = World.find("shade");
         rock = World.find("rock");
@@ -242,7 +248,7 @@ script Rig {
             if Mine.bank < 6 { say("Extract 6 alloy to build an air relay"); return; }
             Mine.bank -= 6;
             edit(col, Mine.depth - 1, 9);
-            say("Relay online   /   Air and power restored");
+            say("Relay built   /   Connect C to surface");
         }
         pose("build", 0.58);
         Save.set_number(SLOT + "bank", Mine.bank);
@@ -299,11 +305,22 @@ script Rig {
             core = true;
             say("Signal captured   /   Bring it to the surface");
         }
-        if tile == 0 {
+    }
+
+    fn service() {
+        let y = Mine.depth - 1;
+        let relay = y >= 0 && Grid.tile(hardware,col,y) == 0;
+        let live = relay && Grid.tile(bus,col,y) >= 16;
+        if live {
             air = capacity();
             power = 18;
-            Audio.play("dock.wav", 0.45);
+            if !supplied {
+                Mine.refills += 1;
+                say("Relay online   /   Air and power restored");
+                Audio.play("dock.wav", 0.45);
+            }
         }
+        supplied = live;
     }
 
     fn contacts(axis: number) {
@@ -426,6 +443,8 @@ script Rig {
         }
         if Mine.depth == 0 { air = capacity(); }
         if Mine.depth == 0 && Input.Keyboard.just_pressed("L") { Scene.restart(Scene.current()); }
+        Mine.column = col;
+        service();
         present(dt);
     }
 }
