@@ -1,6 +1,6 @@
 # Cold orbit
 
-At 960 × 540, frame 12 cells vertically. The miner fills a single cell, with a little clearance for the drill. Aim for clusters legible at 32 pixels per cell. Keep the largest silhouettes above the apron. Let the crane counterbalance the ringed planet. The two backdrops drift at different rates as the pilot moves.
+At 960 × 540, frame 12 cells vertically. The miner fills a single cell, with a little clearance for the drill. Aim for clusters legible at 32 pixels per cell. Keep the largest silhouettes above the apron. Let the crane counterbalance the ringed planet. The station and its painted skyline stay fixed to the apron. Only the underground panorama follows the camera. The two horizon sprites use `art/horizon.wgsl` to extend the open valley beyond the original frame without repeating the station or planet.
 
 The orange suit and white ceramic trim belong to human machinery. Cyan marks air and quartz. The second band trades plum slate for cold indigo with amethyst pockets. Hot red vents drain the suit. Reserve gold and violet together for the signal. The suit lamp should help locate the miner without washing out the surrounding wall.
 

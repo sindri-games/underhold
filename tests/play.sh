@@ -28,6 +28,8 @@ run() {
     fi
 }
 
+run "station" mine.scene \
+  "wait:0.3 hold:A wait:3 release:A wait:0.3 expect:camera.x=8 expect:station.x=20.5 shot:west hold:D wait:6 release:D wait:0.3 expect:camera.x=33 expect:station.x=20.5 shot:east"
 run "extract" mine.scene \
   "wait:0.2 shot:pad hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 expect:Mine.cargo=6 shot:shaft hold:W wait:1 release:W expect:Mine.bank=6 expect:Mine.cargo=0 key:B wait:0.2 expect:Mine.tank=1 key:L wait:0.5 expect:Mine.bank=2 expect:Mine.tank=1 expect:Mine.cuts=4 hold:S wait:0.41 release:S wait:0.5 expect:Mine.depth=6 expect:Mine.cargo=0"
 run "rescue" mine.scene \

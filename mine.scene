@@ -14397,6 +14397,76 @@
       }
     },
     {
+      "id": "horizon-west",
+      "name": "horizon-west",
+      "transform_3d": {
+        "position": [
+          -2.0,
+          2.56,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22.5,
+          8.05,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/station.png",
+          "layer": -7,
+          "shader": "art/horizon.wgsl",
+          "shader_params": [
+            -1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "id": "horizon-east",
+      "name": "horizon-east",
+      "transform_3d": {
+        "position": [
+          43.0,
+          2.56,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          22.5,
+          8.05,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "texture": "art/station.png",
+          "layer": -7,
+          "shader": "art/horizon.wgsl",
+          "shader_params": [
+            1,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    {
       "id": "station",
       "name": "station",
       "transform_3d": {

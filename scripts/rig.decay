@@ -34,7 +34,6 @@ script Rig {
     var cargo_meter: Entity = null;
     var compact: bool = false;
     var pulse: number = 0;
-    var station: Entity = null;
     var charge: Entity = null;
     var hold: Entity = null;
     var bank: Entity = null;
@@ -98,7 +97,6 @@ script Rig {
         rift = World.find("rift");
         air_meter = World.find("air-meter");
         cargo_meter = World.find("cargo-meter");
-        station = World.find("station");
         charge = World.find("charge");
         hold = World.find("hold");
         bank = World.find("bank");
@@ -430,6 +428,9 @@ script Rig {
             grounded = false;
         } else {
             vy = max(-15, vy - 26 * dt);
+            // Let ground snap hold the apron. Pushing down on long runs can
+            // sink the boots into its one-way collider and trap the miner.
+            if grounded && Mine.depth == 0 && vertical == 0 { vy = 0; }
             if wall != 0 { vy = max(-3, vy); }
         }
         if vertical > 0 {
@@ -457,7 +458,6 @@ script Rig {
         lamp.transform.position.y = this.transform.position.y;
         camera.transform.position.x = clamp(this.transform.position.x, 8, 33);
         camera.transform.position.y = clamp(this.transform.position.y, -45, 0.5);
-        station.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.96;
         rift.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.72;
         rift.transform.position.y = min(-8, camera.transform.position.y * 0.89 - 4);
         pulse += dt;

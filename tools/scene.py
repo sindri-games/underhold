@@ -323,8 +323,28 @@ def scene():
             )
         },
     )
+    # Keep the station at its authored scale. Extend the horizon beyond
+    # both ends of the panorama using the unoccupied valley in its centre.
+    centre = WIDTH / 2
+    station_y, span, height = 2.56, 22.5, 8.05
+    for side, direction in [("west", -1), ("east", 1)]:
+        add(
+            "horizon-" + side,
+            centre + direction * span,
+            station_y,
+            span,
+            height,
+            {
+                "sindri.sprite": dict(
+                    texture="art/station.png",
+                    layer=-7,
+                    shader="art/horizon.wgsl",
+                    shader_params=[direction, 0, 0, 0],
+                )
+            },
+        )
     for name, x, y, w, h, layer in [
-        ("station", 20.5, 2.56, 22.5, 8.05, -6),
+        ("station", centre, station_y, span, height, -6),
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
         ("glow", 20.5, 0.5, 5, 5, 4),
