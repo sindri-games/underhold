@@ -25,6 +25,21 @@ function difference(a, b) {
   return changed / (x.width * x.height);
 }
 
+// The vertical conductor uses #4cffdc. Look above the helmet to avoid
+// counting suit or HUD pixels. Allow a little colour conversion variance.
+function poweredShaft(bytes) {
+  const { width, data } = PNG.sync.read(bytes);
+  let pixels = 0;
+  for (let y = 0; y < 247; y++) {
+    for (let x = 474; x <= 486; x++) {
+      const i = 4 * (width * y + x);
+      if (Math.abs(data[i] - 76) + Math.abs(data[i+1] - 255) +
+          Math.abs(data[i+2] - 220) < 40) pixels++;
+    }
+  }
+  return pixels > 12;
+}
+
 try {
   for (const [name, viewport] of [
     ['desktop', { width: 960, height: 540 }],
@@ -65,10 +80,32 @@ try {
       }
     }
     await canvas.click({ position: { x: 10, y: 10 } });
+    async function tap(key) {
+      await page.keyboard.down(key);
+      await page.waitForTimeout(300);
+      await page.keyboard.up(key);
+      await page.waitForTimeout(300);
+    }
+    await tap('j');
+    const journal = await canvas.screenshot({ path: `${out}/journal.png` });
+    assert(difference(start, journal) > 0.2, 'Journal should open');
+    await tap('j');
+    await tap('e');
+    const shop = await canvas.screenshot({ path: `${out}/workshop.png` });
+    assert(difference(journal, shop) > 0.01, 'Workshop should show different entries');
+    await tap('e');
+    await tap('c');
     await page.keyboard.down('s');
-    await page.waitForTimeout(1800);
+    // Software adapters can take very different amounts of wall time to
+    // advance two metres. Keep drilling until a live segment is exposed.
+    let mine;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      await page.waitForTimeout(1500);
+      mine = await canvas.screenshot({ path: `${out}/shaft.png` });
+      if (poweredShaft(mine)) break;
+    }
     await page.keyboard.up('s');
-    const mine = await canvas.screenshot({ path: `${out}/shaft.png` });
+    assert(poweredShaft(mine), 'A live conductor should follow the miner');
     assert(difference(start, mine) > 0.1, 'Descending must change the view');
     assert.deepEqual(errors, []);
     await context.close();

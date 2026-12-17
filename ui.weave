@@ -4,3 +4,8 @@
 .bank { color: #c1d4e9; font-size: 2.6vh; letter-spacing: 1px; }
 .guide { color: #ffdcac; font-size: 3vh; letter-spacing: 2px; }
 .hint { color: #b7c5dc; font-size: 2.7vh; }
+.supply { color: #7ff7e6; font-size: 2.4vh; letter-spacing: 1px; }
+.heading { color: #ffb860; font-size: 4vh; letter-spacing: 2px; }
+.balance { color: #7ff7e6; font-size: 3vh; }
+.offer { color: #edf2ff; font-size: 3vh; }
+.price { color: #ffce87; font-size: 2.8vh; }

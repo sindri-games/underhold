@@ -29,13 +29,13 @@ run() {
 }
 
 run "extract" mine.scene \
-  "wait:0.2 shot:pad hold:S wait:0.85 release:S wait:0.3 expect:Mine.depth=6 expect:Mine.cargo=6 shot:shaft hold:W wait:1 release:W expect:Mine.bank=6 expect:Mine.cargo=0 key:B wait:0.2 expect:Mine.tank=1 key:L wait:0.5 expect:Mine.bank=2 expect:Mine.tank=1 expect:Mine.cuts=4 hold:S wait:0.41 release:S wait:0.5 expect:Mine.depth=6 expect:Mine.cargo=0"
+  "wait:0.2 shot:pad hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 expect:Mine.cargo=6 shot:shaft hold:W wait:1 release:W expect:Mine.bank=6 expect:Mine.cargo=0 key:B wait:0.2 expect:Mine.tank=1 key:L wait:0.5 expect:Mine.bank=2 expect:Mine.tank=1 expect:Mine.cuts=4 hold:S wait:0.41 release:S wait:0.5 expect:Mine.depth=6 expect:Mine.cargo=0"
 run "rescue" mine.scene \
   "wait:0.2 hold:S wait:0.35 release:S expect:Mine.cargo=2 key:R wait:0.3 expect:Mine.recovered=1 expect:Mine.bank=0 expect:Mine.cargo=0 expect:Mine.cuts=2"
 run "relay" mine.scene \
-  "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 shot:relay hold:W wait:1 release:W key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 shot:restored"
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 expect:Mine.refills=0 key:C wait:0.15 expect:Supply.live=0 expect:Supply.online=0 shot:relay hold:W wait:1 release:W wait:0.5 expect:Supply.live=6 expect:Supply.online=1 shot:beacon key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 expect:Supply.live=6 expect:Supply.online=1 expect:Mine.refills=1 shot:restored"
 run "signal" mine.scene \
-  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:B wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=3 shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
 run "jump" mine.scene \
   "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
 run "short hop" mine.scene \
@@ -46,4 +46,23 @@ run "lateral cut" mine.scene \
   "wait:0.2 hold:S wait:1 release:S wait:0.6 hold:D hold:F wait:1 release:D release:F expect:rig.x>23 expect:Mine.cuts>4"
 run "empty battery" mine.scene \
   "wait:0.2 hold:S wait:0.36 release:S wait:0.5 hold:D hold:F wait:7 release:D release:F wait:0.5 expect:Mine.battery=0 hold:A wait:4 release:A wait:0.3 hold:W wait:1.5 release:W wait:1 expect:Mine.depth=0 expect:Mine.bank=10 expect:Mine.battery=18"
+run "workshop" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 expect:Stock.quartz=1 key:E wait:0.2 key:Digit5 expect:Mine.bank=6 key:Digit2 wait:0.2 expect:Mine.bank=0 expect:Stock.quartz=0 shot:installed key:E wait:0.3 key:L wait:0.6 expect:Stock.cutter=1"
+run "lost ore" mine.scene \
+  "wait:0.2 hold:S wait:0.85 release:S wait:0.4 key:R wait:0.5 expect:Stock.quartz=0 expect:Mine.bank=0"
+run "uplink" mine.scene \
+  "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
+run "cooled" mine.scene \
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+run "field log" mine.scene \
+  "wait:0.3 key:J wait:0.2 key:Digit1 expect:Stock.open=1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:1.25 release:S wait:0.5 shot:recorder hold:A wait:0.44 release:A wait:0.5 expect:Archive.found=1 expect:Supply.spare=12 key:R wait:0.5 key:L wait:0.6 expect:Archive.found=1 expect:Supply.spare=12 key:J wait:0.2 shot:journal"
+# Complete the survey with ordinary inputs. Cross the excavated shaft after
+# recovery, work two eastern shafts, upgrade, then return to the original cut.
+west="wait:0.3 hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:1.25 release:S wait:0.5 hold:A wait:0.44 release:A wait:0.5 key:R wait:0.7"
+east="hold:D wait:1.27 release:D wait:0.4 expect:Mine.column=27 hold:S wait:5 release:S wait:0.5 expect:Archive.found=2"
+rift="hold:W wait:4 release:W wait:0.5 hold:A wait:0.37 release:A wait:0.4 hold:S wait:10 release:S wait:0.4"
+carbide="hold:W wait:3.6 release:W wait:0.5 key:E wait:0.2 key:Digit2 key:E wait:0.3 expect:Stock.cutter=1 hold:S wait:8 release:S wait:0.3 expect:Archive.found=3 shot:east"
+centre="hold:W wait:6 release:W wait:0.5 hold:A wait:0.91 release:A wait:0.4 hold:S wait:10 release:S wait:0.3 hold:W wait:7 release:W wait:0.4"
+last="key:E wait:0.2 key:Digit5 key:E wait:0.3 expect:Stock.capacitor=1 hold:S wait:9 release:S hold:W wait:7 release:W wait:0.4 expect:Mine.decoded=1 key:J wait:0.25 shot:ending"
+run "campaign" mine.scene "$west $east $rift $carbide $centre $last"
 exit "$failed"

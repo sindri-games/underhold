@@ -1,5 +1,7 @@
 // One depth unit is one cell. Row zero starts immediately below the apron.
 state Mine {
+    var column: number = 20;
+    var refills: number = 0;
     var depth: number = 0;
     var cargo: number = 0;
     var bank: number = 0;
@@ -8,16 +10,22 @@ state Mine {
     var relays: number = 0;
     var recovered: number = 0;
     var kicks: number = 0;
+    var drain: number = 1;
+    var air_left: number = 45;
     var battery: number = 18;
     var decoded: number = 0;
 }
 
-const SLOT: String = "underhold.731.v1.";
-const WIDTH: number = 41;
-const HEIGHT: number = 48;
+shared const SLOT: String = "underhold.731.v1.";
+shared const WIDTH: number = 41;
+shared const HEIGHT: number = 48;
 
 script Rig {
     var rock: Entity = null;
+    var heat: Entity = null;
+    var strata: Entity = null;
+    var bus: Entity = null;
+    var supplied: bool = false;
     var hardware: Entity = null;
     var shade: Entity = null;
     var frontier: List<number> = [];
@@ -37,6 +45,8 @@ script Rig {
     var col: number = 20;
     var air: number = 45;
     var power: number = 18;
+    var quartz: number = 0;
+    var crystal: number = 0;
     var load: number = 0;
     var core: bool = false;
     var cooldown: number = 0;
@@ -77,6 +87,10 @@ script Rig {
     }
 
     fn start() {
+        heat = World.find("heat");
+        strata = World.find("strata");
+        bus = World.find("bus");
+        Mine.refills = 0;
         hardware = World.find("hardware");
         shade = World.find("shade");
         rock = World.find("rock");
@@ -98,6 +112,7 @@ script Rig {
         Mine.cuts = Save.number(SLOT + "cuts", 0);
         Mine.relays = Save.number(SLOT + "relays", 0);
         air = capacity();
+        power = cell_size();
     }
 
     fn capacity() -> number { return 45 + 25 * Mine.tank; }
@@ -164,8 +179,14 @@ script Rig {
     }
 
     fn write_cell(x: number, y: number, tile: number) {
-        if tile == 9 { Grid.set_tile(hardware, x, y, 0); }
-        else { Grid.set_tile(rock, x, y, -1); }
+        if tile == 9 {
+            Grid.set_tile(hardware, x, y, 0);
+            beacon(x,y,Grid.tile(bus,x,y) >= 16);
+        }
+        else {
+            Grid.set_tile(rock, x, y, -1);
+            Grid.set_tile(strata, x, y, -1);
+        }
     }
 
     fn edit(x: number, y: number, tile: number) {
@@ -197,14 +218,16 @@ script Rig {
             core = false;
         } else if load > 0 { say("Refined cargo   +" + Mine.cargo + " alloy"); }
         if load > 0 || air < capacity() { Audio.play("dock.wav", 0.5); }
-        if Mine.cargo > 0 {
-            Mine.bank += Mine.cargo;
-            Save.set_number(SLOT + "bank", Mine.bank);
-        }
-        Mine.cargo = 0;
-        load = 0;
+        unload();
         air = capacity();
-        power = 18;
+        power = cell_size();
+    }
+
+    fn unload() {
+        if load > 0 { store_ore(quartz, crystal); }
+        quartz = 0;
+        crystal = 0;
+        load = 0;
     }
 
     fn recover() {
@@ -221,6 +244,8 @@ script Rig {
         Mine.depth = 0;
         Mine.cargo = 0;
         load = 0;
+        quartz = 0;
+        crystal = 0;
         core = false;
         Mine.recovered += 1;
         pose("recover", 0.62);
@@ -242,7 +267,7 @@ script Rig {
             if Mine.bank < 6 { say("Extract 6 alloy to build an air relay"); return; }
             Mine.bank -= 6;
             edit(col, Mine.depth - 1, 9);
-            say("Relay online   /   Air and power restored");
+            say("Relay built   /   Connect C to surface");
         }
         pose("build", 0.58);
         Save.set_number(SLOT + "bank", Mine.bank);
@@ -254,28 +279,41 @@ script Rig {
         let tile = Grid.tile(rock, x, depth - 1);
         if tile >= 0 {
             cooldown = 0.13;
-            var cost = 1;
-            if tile == 2 || tile == 3 || tile == 6 { cost = 2; }
+            let seam = Grid.tile(strata, x, depth - 1);
+            let grade = ore_grade(seam);
+            let cost = drill_cost(tile, seam);
+            let duration = 0.24 * max(0.6, cost);
             if power < cost { say("Low power   /   Retrace your tunnel to refill"); return; }
-            if tile >= 4 && tile <= 6 && load >= 6 { say("Hold full   /   Return to surface"); return; }
-            if depth > Mine.depth { pose("drill_down", 0.24 * cost); }
-            else if depth < Mine.depth { pose("drill_up", 0.24 * cost); }
-            else { pose("drill", 0.24 * cost); }
+            if tile >= 4 && tile <= 6 && load >= hold_size() { say("Hold full   /   Return to surface"); return; }
+            if depth > Mine.depth { pose("drill_down", duration); }
+            else if depth < Mine.depth { pose("drill_up", duration); }
+            else { pose("drill", duration); }
             power -= cost;
             this.particles.emit(12);
-            cooldown = 0.24 * cost;
+            cooldown = duration;
             edit(x, depth - 1, -1);
             if tile == 7 {
-                air -= 12;
+                let loss = 12 - 9 * Stock.filter;
+                air -= loss;
                 pose("hurt", 0.34);
-                say("Gas pocket   /   Lost 12s of air");
+                say("Gas pocket   /   Lost " + loss + "s of air");
                 Audio.play("alarm.wav", 0.6);
             } else if tile >= 4 && tile <= 6 {
                 load += 1;
-                Mine.cargo += (tile - 3) * 2;
+                if tile == 5 { quartz += grade; }
+                if tile == 6 { crystal += grade; }
+                let yield_value = (tile - 3) * 2 * grade;
+                Mine.cargo += yield_value;
                 Audio.play("ore.wav", 0.55);
-                say("Return to refine   +" + ((tile - 3) * 2) + " alloy");
-            } else { Audio.play("cut.wav", 0.5); }
+                var ore = "Copper";
+                if tile == 5 { ore = "Quartz"; }
+                if tile == 6 { ore = "Crystal"; }
+                if grade == 2 { ore = "Rich " + ore; }
+                say(ore + "   /   Return for " + Mine.cargo + " alloy");
+            } else {
+                if seam == 0 { say("Fractured seam   /   No drill charge"); }
+                Audio.play("cut.wav", 0.5);
+            }
         }
     }
 
@@ -299,11 +337,26 @@ script Rig {
             core = true;
             say("Signal captured   /   Bring it to the surface");
         }
-        if tile == 0 {
+    }
+
+    fn service() {
+        let y = Mine.depth - 1;
+        let relay = y >= 0 && Grid.tile(hardware,col,y) == 0;
+        let live = relay && Grid.tile(bus,col,y) >= 16;
+        if live {
             air = capacity();
-            power = 18;
-            Audio.play("dock.wav", 0.45);
+            power = cell_size();
+            if Input.Keyboard.is_down("E") && load > 0 {
+                say("Uplink secured   +" + Mine.cargo + " alloy");
+                unload();
+                Audio.play("dock.wav",0.45);
+            } else if !supplied {
+                Mine.refills += 1;
+                say("Relay online   /   Air and power restored");
+                Audio.play("dock.wav", 0.45);
+            }
         }
+        supplied = live;
     }
 
     fn contacts(axis: number) {
@@ -401,23 +454,45 @@ script Rig {
         rift.transform.position.y = min(-8, camera.transform.position.y * 0.89 - 4);
         pulse += dt;
         lamp.sprite.tint.a = 0.82 + 0.07 * sin(pulse * 4);
+        var danger = (Mine.drain - 1) * 0.3;
+        if air / Mine.drain < 10 { danger = 0.75 + 0.24 * sin(pulse * 7); }
+        heat.ui_image.tint.a = danger;
         Mine.battery = power;
         Ui.set_fill(air_meter, clamp(air / capacity(), 0, 1));
-        Ui.set_fill(cargo_meter, load / 6);
-        Ui.set_text(telemetry, "O2    " + ceil(air) + " s");
-        Ui.set_text(charge, "POWER    " + power + " / 18");
-        Ui.set_text(hold, "HOLD    " + load + " / 6");
+        Ui.set_fill(cargo_meter, load / hold_size());
+        var oxygen = "O2    " + ceil(air) + " s";
+        if Mine.drain > 1 { oxygen = "O2   " + ceil(air / Mine.drain) + " s   x" + Mine.drain; }
+        Ui.set_text(telemetry, oxygen);
+        Ui.set_text(charge, "POWER    " + power + " / " + cell_size());
+        Ui.set_text(hold, "HOLD    " + load + " / " + hold_size());
         Ui.set_text(bank, "ALLOY    " + Mine.bank);
         display(guide, hint, col, core, remaining, notice);
+        if supplied && load > 0 { Ui.set_text(hint,"E   Uplink cargo   +" + Mine.cargo + " alloy"); }
+        if air / Mine.drain <= 8 && Mine.depth > 0 { Ui.set_text(hint,"LOW AIR    /    W   Ascend    R   Rescue"); }
     }
 
     fn update(dt: number) {
         spread_light();
         if restored < Mine.cuts + Mine.relays { restore(); return; }
+        if Stock.open {
+            power = cell_size();
+            air = capacity();
+            vx = 0;
+            vy = 0;
+            Physics.move_character(this.entity,Vec2(0,0),false);
+            present(dt);
+            return;
+        }
         visit();
         remaining -= dt;
         cooldown -= dt;
-        if Mine.depth > 0 { air -= dt; }
+        Mine.drain = drain_rate(Mine.depth, Mine.depth > 0 && Grid.tile(bus,col,Mine.depth-1) >= 16);
+        if Mine.depth > 0 {
+            let before = air;
+            air -= dt * Mine.drain;
+            if before > 12 * Mine.drain && air <= 12 * Mine.drain { Audio.play("alarm.wav",0.5); }
+        }
+        Mine.air_left = ceil(air);
         if air <= 0 || Input.Keyboard.just_pressed("R") { recover(); }
         else {
             if Input.Keyboard.just_pressed("B") { build(); }
@@ -426,6 +501,8 @@ script Rig {
         }
         if Mine.depth == 0 { air = capacity(); }
         if Mine.depth == 0 && Input.Keyboard.just_pressed("L") { Scene.restart(Scene.current()); }
+        Mine.column = col;
+        service();
         present(dt);
     }
 }

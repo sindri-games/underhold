@@ -22,3 +22,38 @@ class Survey(unittest.TestCase):
             self.assertTrue(all(tile is None or tile < 8 for tile in cells))
             self.assertIsNone(cells[39 * WIDTH + 20])
             self.assertNotIn(9, cells)
+
+    def test_geology_matches_rock(self):
+        from tools.geology import deposits, THERMAL
+
+        cells = survey(SEED)
+        seams = deposits(cells, WIDTH, SEED)
+        self.assertEqual(set(seams), {0, 1, 2, None})
+        for i, seam in enumerate(seams):
+            if seam == 0:
+                self.assertIn(cells[i], (0, 1, 2, 3))
+            if seam == 1:
+                self.assertIn(cells[i], (4, 5, 6))
+            if seam == 2:
+                self.assertGreaterEqual(i // WIDTH + 1, THERMAL)
+                self.assertIn(cells[i], (2, 3))
+        self.assertEqual(seams[31 * WIDTH + 20], 1)
+
+    def test_recorders_in_open_caves(self):
+        from tools.recorders import SITES
+        import re
+
+        cells = survey(SEED)
+        source = Path("scripts/archive.decay").read_text()
+        menu = Path("scripts/workshop.decay").read_text()
+        for key, axis in zip(("xs", "depths"), zip(*SITES)):
+            self.assertEqual(
+                json.loads(
+                    re.search(r"var " + key + r": List<number> = (.*);", source)[1]
+                ),
+                list(axis),
+            )
+        for x, depth in SITES:
+            self.assertIsNone(cells[(depth - 1) * WIDTH + x])
+            self.assertIsNotNone(cells[depth * WIDTH + x])
+            self.assertIn(f"X {x-20:+}    {depth} m", menu)

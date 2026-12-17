@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner
+    from . import shadows, instruments, miner, conduit, geology, recorders
 else:
-    import shadows, instruments, miner
+    import shadows, instruments, miner, conduit, geology, recorders
 from PIL import Image
 
 SEED = 731
@@ -87,6 +87,11 @@ def sounds():
         "ore": [(0, 659, 0.13), (0.055, 988, 0.14), (0.11, 1318, 0.22)],
         "dock": [(0, 220, 0.32), (0.09, 330, 0.31), (0.18, 440, 0.48)],
         "alarm": [(0, 311, 0.18), (0.19, 233, 0.26)],
+        "knocks": [
+            (t + delay, hz, length)
+            for t in (0, 0.29, 0.76)
+            for delay, hz, length in [(0, 137, 0.17), (0, 453, 0.05), (0.05, 83, 0.32)]
+        ],
     }
     for name, notes in tones.items():
         rng = random.Random(3)
@@ -132,13 +137,16 @@ def scene():
         1,
         1,
         {
+            "sindri.script": dict(
+                source="scripts/workshop.decay", script="Workshop", properties={}
+            ),
             "sindri.camera": dict(
                 projection="orthographic",
                 vertical_size=12,
                 near=0.1,
                 far=100,
                 fit="height",
-            )
+            ),
         },
     )
     add(
@@ -168,7 +176,10 @@ def scene():
                         shape=dict(shape="box", half_extents=[w, h]),
                         offset=[0, offset],
                         friction=0,
-                        rotation=0, sensor=False, layers=dict(memberships=1,filter=4294967295),restitution=0,
+                        rotation=0,
+                        sensor=False,
+                        layers=dict(memberships=1, filter=4294967295),
+                        restitution=0,
                     )
                 ]
             )
@@ -177,10 +188,86 @@ def scene():
     # The station apron catches a returning miner above an open shaft.
     deck = collider(WIDTH / 2, 0.05)
     deck["sindri.physics2d.one_way"] = dict(normal=[0, 1], angle=0.7853982)
-    add("apron", WIDTH / 2, -0.05, 1, 1, deck)
+    # A two-centimetre lip clears the character skin at exposed rock corners.
+    add("apron", WIDTH / 2, -0.03, 1, 1, deck)
     add("bottom", WIDTH / 2, -DEPTH - 0.5, 1, 1, collider(WIDTH / 2, 0.5))
     for name, x in [("west", -0.5), ("east", WIDTH + 0.5)]:
         add(name, x, -20, 1, 1, collider(0.5, 32))
+    geology.bake()
+    add(
+        "heat",
+        0,
+        0,
+        3.56,
+        2,
+        {
+            "sindri.ui.image": dict(
+                texture="art/heat.png", anchor="center", layer=70, tint=[1, 1, 1, 0]
+            )
+        },
+    )
+    add(
+        "strata",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/strata.png",
+                palette=geology.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=geology.deposits(survey(SEED), WIDTH, SEED),
+                layer=1,
+            )
+        },
+    )
+    recorders.bake()
+    sites = [None] * (WIDTH * DEPTH)
+    for i, (x, depth) in enumerate(recorders.SITES):
+        sites[(depth - 1) * WIDTH + x] = i
+    add(
+        "recorders",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/recorders.png",
+                palette=recorders.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=sites,
+                layer=-1,
+            ),
+            "sindri.script": dict(
+                source="scripts/archive.decay", script="Recorder", properties={}
+            ),
+        },
+    )
+    conduit.bake()
+    add(
+        "bus",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/bus.png",
+                palette=conduit.NAMES,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=[None] * (WIDTH * DEPTH),
+                layer=-2,
+            ),
+            "sindri.script": dict(
+                source="scripts/power.decay", script="Cable", properties={}
+            ),
+        },
+    )
     equipment = [None] * (WIDTH * DEPTH)
     equipment[39 * WIDTH + 20] = 1
     add(
@@ -200,6 +287,24 @@ def scene():
             )
         },
     )
+    conduit.lighting()
+    add(
+        "beacons",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.tilemap": dict(
+                texture="art/beacons.png",
+                palette=conduit.LIGHTS,
+                columns=WIDTH,
+                rows=DEPTH,
+                tiles=[None] * (WIDTH * DEPTH),
+                layer=2,
+            )
+        },
+    )
     shadows.bake()
     add(
         "shade",
@@ -214,7 +319,7 @@ def scene():
                 columns=WIDTH,
                 rows=DEPTH,
                 tiles=[1] * WIDTH + [17] * WIDTH + [0] * (WIDTH * (DEPTH - 2)),
-                layer=2,
+                layer=3,
             )
         },
     )
@@ -222,8 +327,8 @@ def scene():
         ("station", 20.5, 2.56, 22.5, 8.05, -6),
         ("rift", 20.5, -8, 30, 16, -5),
         ("bedrock", 20.5, -54, 80, 12, -1),
-        ("glow", 20.5, 0.5, 5, 5, 3),
-        ("rig", 20.5, 0.5, 1.333333, 1.333333, 4),
+        ("glow", 20.5, 0.5, 5, 5, 4),
+        ("rig", 20.5, 0.52, 1.333333, 1.333333, 5),
     ]:
         add(
             name,
@@ -275,7 +380,7 @@ def scene():
         size_end=0.02,
         colors=[[1, 0.82, 0.37, 1], [0.87, 0.33, 0.12, 0]],
         space="world",
-        layer=5,
+        layer=6,
     )
 
     for side, sign, label in [("bottom_left", 1, "air"), ("bottom_right", -1, "cargo")]:
@@ -299,9 +404,9 @@ def scene():
     add(
         "readout",
         0,
-        0.155,
+        0.184,
         1.83,
-        0.254,
+        0.31,
         {
             "sindri.ui.shape": dict(
                 kind="rect", anchor="bottom", layer=89, fill=[0.002, 0.004, 0.012, 0.92]
@@ -313,6 +418,7 @@ def scene():
         ("charge", "bottom_left", 0.11, 0.079),
         ("hold", "bottom_right", -0.11, 0.154),
         ("bank", "bottom_right", -0.11, 0.079),
+        ("supply", "bottom", 0, 0.245),
         ("guide", "bottom", 0, 0.156),
         ("hint", "bottom", 0, 0.06),
     ]:
@@ -335,6 +441,50 @@ def scene():
                 "weave.style": dict(classes=[name]),
             },
         )
+    add(
+        "workshop",
+        0,
+        0.07,
+        2.22,
+        1.52,
+        {
+            "sindri.ui.image": dict(
+                texture="art/workbench.png",
+                layer=120,
+                anchor="center",
+            )
+        },
+    )
+    for name, y, label, style in [
+        ("heading", 0.58, "STATION 01     /     EQUIPMENT", "heading"),
+        ("balance", 0.425, "", "balance"),
+        *[(f"item-{i}", 0.23 - 0.15 * i, "", "offer") for i in range(5)],
+        *[(f"cost-{i}", 0.23 - 0.15 * i, "", "price") for i in range(5)],
+        ("footer", -0.64, "", "balance"),
+    ]:
+        add(
+            name,
+            -0.965 if style == "offer" else 0.965 if style == "price" else 0,
+            y,
+            1,
+            1,
+            {
+                "sindri.ui.text": dict(
+                    text=label,
+                    anchor=(
+                        "left"
+                        if style == "offer"
+                        else "right" if style == "price" else "center"
+                    ),
+                    font="fonts/ChakraPetch-Bold.ttf",
+                    font_size=0.05,
+                    line_height=0.06,
+                    layer=121,
+                ),
+                "weave.style": dict(classes=[style]),
+            },
+        )
+        entities[-1]["parent"] = "workshop"
     Path("mine.scene").write_text(
         json.dumps(
             dict(format_version=10, metadata=dict(name="Underhold"), entities=entities),

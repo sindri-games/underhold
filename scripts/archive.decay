@@ -1,0 +1,69 @@
+// A recorder transmits at the first powered contact, including backfeeding
+// from another shaft. Recovery is independent of the miner's cargo.
+state Archive {
+    var found: number = 0;
+    var prompt: number = 0;
+}
+
+shared fn recovered_log(i: number) -> bool {
+    return Save.number(SLOT + "tape" + i,0) > 0;
+}
+
+script Recorder {
+    var bus: Entity = null;
+    var xs: List<number> = [18,27,25];
+    var depths: List<number> = [10,19,34];
+    var timer: number = 0;
+    var previous: number = -1;
+
+    fn mark(i: number) {
+        Archive.found += 1;
+        Grid.set_tile(this.entity,xs[i],depths[i]-1,i+3);
+    }
+
+    fn start() {
+        bus = World.find("bus");
+        Archive.found = 0;
+        Archive.prompt = 0;
+        for i in 0..3 {
+            if recovered_log(i) { mark(i); }
+        }
+    }
+
+    fn transmit(i: number) {
+        mark(i);
+        Save.set_number(SLOT + "tape" + i,1);
+        if i == 0 {
+            Supply.spare += 8;
+            Save.set_number(SLOT + "spare",Supply.spare);
+        } else if i == 1 {
+            Stock.quartz += 1;
+            Save.set_number(SLOT + "quartz", Stock.quartz);
+        } else {
+            Stock.crystal += 1;
+            Save.set_number(SLOT + "crystal", Stock.crystal);
+        }
+        Audio.play("knocks.wav",0.55);
+        Archive.prompt = i+1;
+        timer = 3;
+    }
+
+    fn update(dt: number) {
+        if previous != Supply.live {
+            previous = Supply.live;
+            for i in 0..3 {
+                if Grid.tile(this.entity,xs[i],depths[i]-1) == i && Grid.tile(bus,xs[i],depths[i]-1) >= 16 {
+                    transmit(i);
+                }
+            }
+        }
+        timer -= dt;
+        if timer > 0 { return; }
+        Archive.prompt = 0;
+        if Mine.depth == 0 { return; }
+        let tile = Grid.tile(this.entity,Mine.column,Mine.depth-1);
+        if tile >= 0 && tile < 3 {
+            Archive.prompt = -1;
+        }
+    }
+}
