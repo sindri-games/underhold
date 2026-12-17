@@ -15,7 +15,10 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
     if Mine.depth >= 4 && Mine.decoded == 0 { words = "X 0, 40 m    /    B  Relay (6)    R  Rescue"; }
     if Mine.drain > 1 { words = "Heat drains air   /   C   Run a powered line"; }
     if core { words = "Take the signal to the surface"; }
-    if Mine.decoded == 1 { words = "Signal decoded    /    Station 01"; }
+    if Mine.decoded == 1 && Mine.depth == 0 {
+        words = "Signal decoded    /    J   Locate recorders";
+        if Archive.found == 3 { words = "Survey complete    /    J   Read final log"; }
+    }
     if remaining > 0 { words = notice; }
     if Archive.prompt < 0 { words = "Recorder    /    Connect to surface"; }
     if Archive.prompt == 1 { words = "Log 1 transmitted    /    +8 m cable"; }

@@ -65,7 +65,10 @@ script Workshop {
 
     fn logbook() {
         Ui.set_text(heading,"SURVEY 731    /    FIELD LOG");
-        Ui.set_text(balance,"Power the recorders      " + Archive.found + " / 3");
+        var summary = "Power the recorders      " + Archive.found + " / 3";
+        if Archive.found == 3 { summary = "All recordings recovered"; }
+        if Archive.found == 3 && Mine.decoded > 0 { summary = "Survey complete    /    All recordings recovered"; }
+        Ui.set_text(balance,summary);
         for i in 0..3 {
             var line = "Recorder " + (i+1) + "   /   Silent";
             if recovered_log(i) { line = tapes[i]; }

@@ -36,6 +36,7 @@ python -m unittest discover -s tests
 ../sindri-engine/target/debug/decay-lsp --check .
 ../sindri-engine/target/debug/sindri project check .
 tests/play.sh
+python tests/network.py ../sindri-engine/target/debug/sindri tests/shots
 ```
 
 The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through the journal, workshop and a descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.

@@ -89,6 +89,8 @@ jobs:
         run: tools-bin/sindri project check underhold
       - name: Play the scripted runs, extraction and recovery
         run: underhold/tests/play.sh "$PWD/tools-bin/sindri" "$PWD/shots"
+      - name: Restore branched power and verify one-time rewards
+        run: python3 underhold/tests/network.py "$PWD/tools-bin/sindri" "$PWD/shots"
       - name: Verify every miner clip reaches its last frame
         run: python3 underhold/tests/animations.py "$PWD/tools-bin/sindri"
       - name: Export contains every scene, script and the font
