@@ -81,18 +81,37 @@ script Workshop {
         else { Ui.set_text(footer,words); }
     }
 
+    fn record() -> String {
+        var summary = "Survey complete";
+        if Shift.untimed == 0 {
+            summary = "Complete    /    " + counted(Shift.dives,"dive") + "    /    " + counted(Shift.rescues,"rescue") + "    /    " + stopwatch(Shift.sealed);
+        }
+        if Shift.best > 0 { summary += "    /    Best " + stopwatch(Shift.best); }
+        return summary;
+    }
+
+    // Where everyone ended up. A building left in ruins has nobody in it.
+    fn epilogue() {
+        Ui.set_text(heading,"SURVEY 731    /    CLOSED");
+        Ui.set_text(balance,record());
+        let fates: List<String> = ["Home", "Off shift, for once", "Never came back", "Never came back", "Never came back"];
+        var names: List<String> = ["Sabine Aker", "Odell Strand", "Dot    /    Night Shift Diner", "Bram    /    West Foundry", "Ilse    /    Oxygen Garden"];
+        for i in 0..5 {
+            var fate = fates[i];
+            if i == 2 && Town.diner > 0 { fate = "Open all night"; }
+            if i == 3 && Town.foundry > 0 { fate = "Running hot"; }
+            if i == 4 && Town.oxygen > 0 { fate = "In leaf"; }
+            Ui.set_text(rows[i],names[i]);
+            Ui.set_text(costs[i],fate);
+        }
+        confirming = false;
+        message("N   Start a new survey      J   Return to the station","Tap the last line for a new survey");
+    }
+
     fn logbook() {
         Ui.set_text(heading,"SURVEY 731    /    FIELD LOG");
-        var summary = "Power the recorders      " + Archive.found + " / 3";
-        if Archive.found == 3 { summary = "All recordings recovered"; }
-        if Shift.sealed > 0 {
-            summary = "Survey complete";
-            if Shift.untimed == 0 {
-                summary = "Complete    /    " + counted(Shift.dives,"dive") + "    /    " + counted(Shift.rescues,"rescue") + "    /    " + stopwatch(Shift.sealed);
-            }
-            if Shift.best > 0 { summary += "    /    Best " + stopwatch(Shift.best); }
-        }
-        Ui.set_text(balance,summary);
+        if Shift.sealed > 0 { Ui.set_text(balance,record()); }
+        else { Ui.set_text(balance,goal()); }
         for i in 0..3 {
             var line = "Recorder " + (i+1) + "   /   Silent";
             if recovered_log(i) { line = tapes[i]; }
@@ -104,9 +123,14 @@ script Workshop {
         Ui.set_text(rows[3],signal);
         Ui.set_text(costs[3],"X 0    40 m");
         var ending = "Awaiting all three logs and signal";
+        var place = "Station 01";
         if Mine.decoded > 0 && Archive.found == 3 { ending = "Three knocks. From inside your helmet."; }
+        if Tale.home > 0 {
+            ending = "She was right behind me.";
+            place = "X 0    0 m";
+        }
         Ui.set_text(rows[4],ending);
-        Ui.set_text(costs[4]," ");
+        Ui.set_text(costs[4],place);
         confirming = false;
         if Shift.sealed > 0 { message("N   Start a new survey      M   Sound      J   Return","Tap the last line for a new survey"); }
         else { message("C   Lay cable as you move      M   Sound      J   Return","Lay cable as you move"); }
@@ -161,6 +185,14 @@ script Workshop {
             Controls.mobile = true;
         }
         seal();
+        if Tale.curtain && !Stock.open {
+            Tale.curtain = false;
+            journal = true;
+            Stock.open = true;
+            World.set_active(panel,true);
+            epilogue();
+            return;
+        }
         if Controls.mobile && Stock.open && Ui.is_pressed(World.find("dismiss")) {
             Stock.open = false;
             World.set_active(panel,false);

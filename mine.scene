@@ -14489,6 +14489,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#foundry-open",
           "layer": -4,
           "shader": "art/town.wgsl",
@@ -14524,6 +14530,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#foundry-ruin",
           "layer": -4
         }
@@ -14552,6 +14564,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#diner-open",
           "layer": -4,
           "shader": "art/town.wgsl",
@@ -14587,6 +14605,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#diner-ruin",
           "layer": -4
         }
@@ -14615,6 +14639,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#oxygen-open",
           "layer": -4,
           "shader": "art/town.wgsl",
@@ -14650,6 +14680,12 @@
       },
       "components": {
         "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
           "texture": "art/town.png#oxygen-ruin",
           "layer": -4
         }
@@ -16092,6 +16128,1037 @@
             1,
             0
           ]
+        }
+      }
+    },
+    {
+      "id": "cast-0",
+      "name": "cast-0",
+      "transform_3d": {
+        "position": [
+          17.6,
+          0.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "texture": "art/cast.png#odell-0",
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ],
+          "layer": 3
+        },
+        "sindri.animation.sprite": {
+          "playing": "idle",
+          "speed": 1,
+          "clips": {
+            "idle": {
+              "frames": [
+                "odell-0",
+                "odell-1",
+                "odell-2",
+                "odell-3",
+                "odell-4",
+                "odell-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mark-0",
+      "name": "mark-0",
+      "transform_3d": {
+        "position": [
+          17.6,
+          1.62,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.6,
+          "line_height": 0.6,
+          "color": [
+            1,
+            0.42,
+            0.08,
+            1
+          ],
+          "layer": 8,
+          "outline": {
+            "width": 0.05,
+            "color": [
+              0.01,
+              0.02,
+              0.06,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cast-1",
+      "name": "cast-1",
+      "transform_3d": {
+        "position": [
+          27.5,
+          0.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "texture": "art/cast.png#dot-0",
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ],
+          "layer": 3
+        },
+        "sindri.animation.sprite": {
+          "playing": "idle",
+          "speed": 1,
+          "clips": {
+            "idle": {
+              "frames": [
+                "dot-0",
+                "dot-1",
+                "dot-2",
+                "dot-3",
+                "dot-4",
+                "dot-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mark-1",
+      "name": "mark-1",
+      "transform_3d": {
+        "position": [
+          27.5,
+          1.62,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.6,
+          "line_height": 0.6,
+          "color": [
+            1,
+            0.42,
+            0.08,
+            1
+          ],
+          "layer": 8,
+          "outline": {
+            "width": 0.05,
+            "color": [
+              0.01,
+              0.02,
+              0.06,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cast-2",
+      "name": "cast-2",
+      "transform_3d": {
+        "position": [
+          8.4,
+          0.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "texture": "art/cast.png#bram-0",
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ],
+          "layer": 3
+        },
+        "sindri.animation.sprite": {
+          "playing": "idle",
+          "speed": 1,
+          "clips": {
+            "idle": {
+              "frames": [
+                "bram-0",
+                "bram-1",
+                "bram-2",
+                "bram-3",
+                "bram-4",
+                "bram-5"
+              ],
+              "seconds_per_frame": 0.24000000000000002,
+              "looping": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mark-2",
+      "name": "mark-2",
+      "transform_3d": {
+        "position": [
+          8.4,
+          1.62,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.6,
+          "line_height": 0.6,
+          "color": [
+            1,
+            0.42,
+            0.08,
+            1
+          ],
+          "layer": 8,
+          "outline": {
+            "width": 0.05,
+            "color": [
+              0.01,
+              0.02,
+              0.06,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cast-3",
+      "name": "cast-3",
+      "transform_3d": {
+        "position": [
+          32.5,
+          0.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "texture": "art/cast.png#ilse-0",
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ],
+          "layer": 3
+        },
+        "sindri.animation.sprite": {
+          "playing": "idle",
+          "speed": 1,
+          "clips": {
+            "idle": {
+              "frames": [
+                "ilse-0",
+                "ilse-1",
+                "ilse-2",
+                "ilse-3",
+                "ilse-4",
+                "ilse-5"
+              ],
+              "seconds_per_frame": 0.26,
+              "looping": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mark-3",
+      "name": "mark-3",
+      "transform_3d": {
+        "position": [
+          32.5,
+          1.62,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.6,
+          "line_height": 0.6,
+          "color": [
+            1,
+            0.42,
+            0.08,
+            1
+          ],
+          "layer": 8,
+          "outline": {
+            "width": 0.05,
+            "color": [
+              0.01,
+              0.02,
+              0.06,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "cast-4",
+      "name": "cast-4",
+      "transform_3d": {
+        "position": [
+          19,
+          0.52,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.sprite": {
+          "tint": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "texture": "art/cast.png#sabine-0",
+          "size": [
+            1.3333333333333333,
+            1.3333333333333333
+          ],
+          "layer": 3
+        },
+        "sindri.animation.sprite": {
+          "playing": "idle",
+          "speed": 1,
+          "clips": {
+            "idle": {
+              "frames": [
+                "sabine-0",
+                "sabine-1",
+                "sabine-2",
+                "sabine-3",
+                "sabine-4",
+                "sabine-5"
+              ],
+              "seconds_per_frame": 0.28,
+              "looping": true
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "mark-4",
+      "name": "mark-4",
+      "transform_3d": {
+        "position": [
+          19,
+          1.62,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.6,
+          "line_height": 0.6,
+          "color": [
+            1,
+            0.42,
+            0.08,
+            1
+          ],
+          "layer": 8,
+          "outline": {
+            "width": 0.05,
+            "color": [
+              0.01,
+              0.02,
+              0.06,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "talk",
+      "name": "talk",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.1,
+          0.52,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.shape": {
+          "kind": "rect",
+          "anchor": "center",
+          "fill": [
+            0.003,
+            0.006,
+            0.018,
+            0.95
+          ],
+          "layer": 93
+        },
+        "weave.style": {
+          "classes": [
+            "talk"
+          ]
+        }
+      }
+    },
+    {
+      "id": "talk-face",
+      "name": "talk-face",
+      "transform_3d": {
+        "position": [
+          -0.79,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.474,
+          0.474,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/faces.png#odell-0",
+          "layer": 94,
+          "anchor": "center"
+        },
+        "sindri.animation.sprite": {
+          "playing": "odell",
+          "speed": 1,
+          "clips": {
+            "odell": {
+              "frames": [
+                "odell-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "odell-talk": {
+              "frames": [
+                "odell-1",
+                "odell-0",
+                "odell-1",
+                "odell-1",
+                "odell-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "dot": {
+              "frames": [
+                "dot-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "dot-talk": {
+              "frames": [
+                "dot-1",
+                "dot-0",
+                "dot-1",
+                "dot-1",
+                "dot-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "bram": {
+              "frames": [
+                "bram-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "bram-talk": {
+              "frames": [
+                "bram-1",
+                "bram-0",
+                "bram-1",
+                "bram-1",
+                "bram-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "ilse": {
+              "frames": [
+                "ilse-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "ilse-talk": {
+              "frames": [
+                "ilse-1",
+                "ilse-0",
+                "ilse-1",
+                "ilse-1",
+                "ilse-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "tape": {
+              "frames": [
+                "tape-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "tape-talk": {
+              "frames": [
+                "tape-1",
+                "tape-0",
+                "tape-1",
+                "tape-1",
+                "tape-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "sabine": {
+              "frames": [
+                "sabine-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "sabine-talk": {
+              "frames": [
+                "sabine-1",
+                "sabine-0",
+                "sabine-1",
+                "sabine-1",
+                "sabine-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            }
+          }
+        },
+        "weave.style": {
+          "classes": [
+            "talk-face"
+          ]
+        }
+      },
+      "parent": "talk"
+    },
+    {
+      "id": "talk-hit",
+      "name": "talk-hit",
+      "transform_3d": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          2.1,
+          0.52,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 99,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        },
+        "weave.style": {
+          "classes": [
+            "talk-hit"
+          ]
+        }
+      },
+      "parent": "talk"
+    },
+    {
+      "id": "talk-name",
+      "name": "talk-name",
+      "transform_3d": {
+        "position": [
+          -0.51,
+          0.22,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "top_left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.062,
+          "layer": 95
+        },
+        "weave.style": {
+          "classes": [
+            "talk-name"
+          ]
+        }
+      },
+      "parent": "talk"
+    },
+    {
+      "id": "talk-words",
+      "name": "talk-words",
+      "transform_3d": {
+        "position": [
+          -0.51,
+          0.13,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "top_left",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.062,
+          "layer": 95,
+          "rich": true,
+          "wrap": "word"
+        },
+        "weave.style": {
+          "classes": [
+            "talk-words"
+          ]
+        }
+      },
+      "parent": "talk"
+    },
+    {
+      "id": "talk-more",
+      "name": "talk-more",
+      "transform_3d": {
+        "position": [
+          1.02,
+          -0.235,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "bottom_right",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.062,
+          "layer": 95
+        },
+        "weave.style": {
+          "classes": [
+            "talk-more"
+          ]
+        }
+      },
+      "parent": "talk"
+    },
+    {
+      "id": "talk-offer",
+      "name": "talk-offer",
+      "transform_3d": {
+        "position": [
+          0,
+          -0.375,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          0.5,
+          0.2,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.image": {
+          "texture": "art/grit.png",
+          "tint": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "layer": 99,
+          "anchor": "center"
+        },
+        "sindri.ui.button": {
+          "label": ""
+        },
+        "weave.style": {
+          "classes": [
+            "talk-offer"
+          ]
+        },
+        "sindri.ui.shape": {
+          "kind": "rect",
+          "anchor": "center",
+          "fill": [
+            0.003,
+            0.006,
+            0.018,
+            0.95
+          ],
+          "layer": 93
+        }
+      }
+    },
+    {
+      "id": "talk-label",
+      "name": "talk-label",
+      "transform_3d": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "Talk",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.062,
+          "layer": 95
+        },
+        "weave.style": {
+          "classes": [
+            "talk-label"
+          ]
+        }
+      },
+      "parent": "talk-offer"
+    },
+    {
+      "id": "goal",
+      "name": "goal",
+      "transform_3d": {
+        "position": [
+          0,
+          0.935,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.ui.text": {
+          "text": "",
+          "anchor": "center",
+          "font": "fonts/ChakraPetch-Bold.ttf",
+          "font_size": 0.05,
+          "line_height": 0.062,
+          "layer": 93,
+          "outline": {
+            "width": 0.008,
+            "color": [
+              0.004,
+              0.006,
+              0.02,
+              0.9
+            ]
+          }
+        },
+        "weave.style": {
+          "classes": [
+            "goal"
+          ]
+        }
+      }
+    },
+    {
+      "id": "narrator",
+      "name": "narrator",
+      "transform_3d": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "scale": [
+          1,
+          1,
+          1
+        ]
+      },
+      "components": {
+        "sindri.script": {
+          "source": "scripts/story.decay",
+          "script": "Narrator",
+          "properties": {}
         }
       }
     },

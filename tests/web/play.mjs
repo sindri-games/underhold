@@ -41,6 +41,33 @@ function poweredShaft(bytes) {
   return pixels > 12;
 }
 
+// Someone is talking while the amber lip of the speech panel is on screen,
+// just under the station apron.
+function speaking(bytes) {
+  const { width, data } = PNG.sync.read(bytes);
+  for (let y = 296; y < 308; y++) {
+    let lip = 0;
+    for (let x = 220; x < 740; x++) {
+      const i = 4 * (width * y + x);
+      if (Math.abs(data[i] - 246) + Math.abs(data[i+1] - 167) +
+          Math.abs(data[i+2] - 80) < 40) lip++;
+    }
+    if (lip > 480) return true;
+  }
+  return false;
+}
+
+// Hear the station master out, by whichever means this device has.
+async function dismiss(page, canvas, next) {
+  assert(speaking(await canvas.screenshot()), 'The story should open with Odell');
+  for (let press = 0; press < 20; press++) {
+    await next();
+    await page.waitForTimeout(250);
+    if (!speaking(await canvas.screenshot())) return;
+  }
+  assert.fail('The opening should end once every line has been advanced');
+}
+
 try {
   for (const [name, viewport] of [
     ['desktop', { width: 960, height: 540 }],
@@ -70,6 +97,9 @@ try {
     assert.deepEqual(errors, [], name + ': the game must start without errors');
     await page.waitForTimeout(1500);
     const canvas = page.locator('#sindri-canvas');
+    await canvas.screenshot({ path: `${out}/${name}-story.png` });
+    await dismiss(page, canvas, () => mobile
+      ? page.touchscreen.tap(480, 370) : page.keyboard.press('t', { delay: 150 }));
     const start = await canvas.screenshot({ path: `${out}/${name}-start.png` });
     if (mobile) {
       await playMobile(page, canvas, start, out, difference, poweredShaft);

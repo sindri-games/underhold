@@ -1,4 +1,4 @@
-// The record of one survey. Counting stops when the last log is read, so the
+// The record of one survey. Counting stops when Sabine is home, so the
 // finished journal keeps the time it was finished in.
 state Shift {
     var dives: number = 0;
@@ -33,7 +33,7 @@ shared fn clock_out() {
 }
 
 shared fn seal() {
-    if Shift.sealed > 0 || Mine.decoded == 0 || Archive.found < 3 { return; }
+    if Shift.sealed > 0 || Tale.home == 0 { return; }
     Shift.sealed = max(1, Shift.seconds);
     Save.set_number(SLOT + "sealed", Shift.sealed);
     if Shift.untimed == 0 && (Shift.best == 0 || Shift.sealed < Shift.best) {
@@ -49,8 +49,9 @@ shared fn start_over() {
     Save.clear();
     Save.set_number("underhold.best", best);
     Save.set_number("underhold.mute", mute);
-    // Shared fields outlive the scene. Left alone, these two would complete
-    // the new survey on its first frame, before their owners have started.
+    // Shared fields outlive the scene. Left alone, these would complete the
+    // new survey on its first frame, before their owners have started.
+    Tale.home = 0;
     Mine.decoded = 0;
     Archive.found = 0;
     Scene.restart(Scene.current());

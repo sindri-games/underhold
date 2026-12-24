@@ -26,13 +26,15 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
         if Mine.drain > 1 { words = "Heat drains air    /    Power a cable"; }
     }
     if core { words = "Take the signal to the surface"; }
-    if Mine.depth >= THERMAL && Pursuit.unrest > PATIENCE - 5 { words = "Something is listening    /    Find a live cable"; }
+    if Mine.depth >= THERMAL && Pursuit.unrest > PATIENCE - 5 && !guiding() { words = "Something is listening    /    Find a live cable"; }
     if Mine.decoded == 1 && Mine.depth == 0 {
         words = "Signal decoded    /    J   Locate recorders";
-        if Archive.found == 3 { words = "Survey complete    /    J   Read final log"; }
+        if Archive.found == 3 { words = "All recordings recovered    /    J   Field log"; }
+        if Tale.home > 0 { words = "Survey complete    /    J   Field log"; }
         if Controls.mobile {
             words = "Open Log to locate recorders";
-            if Archive.found == 3 { words = "Survey complete    /    Open Log"; }
+            if Archive.found == 3 { words = "All recordings recovered"; }
+            if Tale.home > 0 { words = "Survey complete    /    Open Log"; }
         }
     }
     if Mine.depth == 0 && site_id(col) != "" {
@@ -43,9 +45,21 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
         if site_open(id) { words = site_service(id); }
         else { words = action + "    /    " + site_price(id); }
     }
+    if Tale.near >= 0 && !Tale.speaking {
+        words = "T   Talk to " + cast_name(Tale.near);
+        if Controls.mobile { words = cast_name(Tale.near) + " is here"; }
+    }
     if Archive.prompt < 0 { words = "Recorder    /    Connect to surface"; }
     if Pursuit.phase == 1 { words = "Three knocks below    /    Climb, or reach a live cable"; }
     if Pursuit.phase == 2 { words = "ECHO   " + ceil(Pursuit.gap) + " m behind    /    A live cable stops it"; }
+    if guiding() {
+        if Mine.depth >= THERMAL && Pursuit.phase == 0 { words = "Stay here    /    Listen"; }
+        if Pursuit.phase == 1 { words = "Three knocks below    /    Climb, and let her follow"; }
+        if Pursuit.phase == 2 {
+            words = "SABINE   " + ceil(Pursuit.gap) + " m behind    /    Stay ahead of her";
+            if Mine.depth == 0 { words = "SABINE   " + ceil(Pursuit.gap) + " m below    /    Wait for her"; }
+        }
+    }
     if remaining > 0 && (Pursuit.phase < 2 || remaining > 1.4) { words = notice; }
     if Archive.prompt == 1 { words = "Log 1 transmitted    /    +8 m cable"; }
     if Archive.prompt == 2 { words = "Log 2 transmitted    /    +1 quartz"; }

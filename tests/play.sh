@@ -67,7 +67,7 @@ run "not lost" mine.scene \
   "wait:0.3 key:R wait:0.3 expect:Shift.rescues=0 expect:Shift.dives=0"
 # The second press is the one that erases. Closing the journal takes it back.
 run "new survey" mine.scene \
-  "wait:0.2 key:J wait:0.1 key:N wait:0.1 key:N wait:0.1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:1.5 release:W wait:0.5 expect:Mine.cuts=4 expect:Shift.dives=1 set:Mine.decoded=1 set:Archive.found=3 wait:0.1 expect:Shift.sealed>1 key:J wait:0.2 shot:complete key:N wait:0.1 key:J wait:0.2 key:J wait:0.1 key:N wait:0.3 expect:Mine.cuts=4 key:N wait:0.6 expect:Mine.cuts=0 expect:Mine.bank=0 expect:Shift.sealed=0 expect:Shift.dives=0 expect:Shift.best>1 shot:fresh"
+  "wait:0.2 key:J wait:0.1 key:N wait:0.1 key:N wait:0.1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:1.5 release:W wait:0.5 expect:Mine.cuts=4 expect:Shift.dives=1 set:Mine.decoded=1 set:Archive.found=3 wait:0.1 expect:Shift.sealed=0 set:Tale.home=1 wait:0.1 expect:Shift.sealed>1 key:J wait:0.2 shot:complete key:N wait:0.1 key:J wait:0.2 key:J wait:0.1 key:N wait:0.3 expect:Mine.cuts=4 key:N wait:0.6 expect:Mine.cuts=0 expect:Mine.bank=0 expect:Shift.sealed=0 expect:Shift.dives=0 expect:Shift.best>1 expect:Tale.home=0 shot:fresh"
 run "jump" mine.scene \
   "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
 run "short hop" mine.scene \
@@ -85,7 +85,10 @@ run "lost ore" mine.scene \
 run "uplink" mine.scene \
   "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
 run "touch log" mine.scene \
-  "wait:0.1 set:Controls.mobile=1 set:Shift.seconds=754 set:Mine.decoded=1 set:Archive.found=3 wait:0.2 key:J wait:0.2 click:purchase-4 wait:0.2 expect:Shift.sealed>700 shot click:purchase-4 wait:0.5 expect:Shift.sealed=0 expect:Shift.best>700"
+  "wait:0.1 set:Controls.mobile=1 set:Shift.seconds=754 set:Mine.decoded=1 set:Archive.found=3 set:Tale.home=1 wait:0.2 key:J wait:0.2 click:purchase-4 wait:0.2 expect:Shift.sealed>700 shot click:purchase-4 wait:0.5 expect:Shift.sealed=0 expect:Shift.best>700"
+tap() { local i; for ((i = 0; i < $1; i++)); do printf 'click:%s wait:0.12 ' "$2"; done; }
+run "touch talk" mine.scene \
+  "wait:0.1 set:Controls.mobile=1 wait:0.4 expect:Tale.speaking=1 $(tap 6 talk-hit) wait:0.8 expect:Tale.speaking=0 hold:A wait:0.4 release:A wait:0.6 expect:Tale.near=0 shot:offer click:talk-offer wait:0.3 expect:Tale.speaking=1 wait:0.6 shot:talking"
 # A live line cools the suit, carries the signal and keeps the echo away.
 run "cooled" mine.scene \
   "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 expect:Mine.laden=1 expect:Pursuit.phase=0 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0 expect:Pursuit.strikes=0"
@@ -98,8 +101,23 @@ east="hold:D wait:1.27 release:D wait:0.4 expect:Mine.column=27 hold:S wait:5 re
 rift="hold:W wait:4 release:W wait:0.5 hold:A wait:0.37 release:A wait:0.4 hold:S wait:10 release:S wait:0.4"
 carbide="hold:W wait:3.6 release:W wait:0.5 key:E wait:0.2 key:Digit2 key:E wait:0.3 expect:Stock.cutter=1 hold:S wait:8 release:S wait:0.3 expect:Archive.found=3 shot:east"
 centre="hold:W wait:6 release:W wait:0.5 hold:A wait:0.91 release:A wait:0.4 hold:S wait:10 release:S wait:0.3 hold:W wait:7 release:W wait:0.4"
-last="key:E wait:0.2 key:Digit5 key:E wait:0.3 expect:Stock.capacitor=1 hold:S wait:9 release:S hold:W wait:7 release:W wait:0.4 expect:Mine.decoded=1 key:J wait:0.25 shot:ending"
-run "campaign" mine.scene "$west $east $rift $carbide $centre $last"
+last="key:E wait:0.2 key:Digit5 key:E wait:0.3 expect:Stock.capacitor=1 hold:S wait:9 release:S hold:W wait:7 release:W wait:0.4 expect:Mine.decoded=1 key:J wait:0.25 shot:log expect:Shift.sealed=0 key:J wait:0.2"
+# The last chapter. Hear everyone out, have the grid cut, wait in the rift,
+# then climb without losing the echo or being touched by it.
+talk() { local i; for ((i = 0; i < $1; i++)); do printf 'key:T wait:0.12 '; done; }
+blackout="expect:Supply.live>20 $(talk 60) wait:1 expect:Tale.ready=1 expect:Tale.speaking=0 hold:A wait:0.4 release:A wait:0.6 expect:Tale.near=0 key:T wait:0.8 expect:Supply.dark=1 expect:Supply.live=0 shot:blackout $(talk 6)"
+vigil="hold:D wait:0.42 release:D wait:0.4 hold:S wait:3.2 release:S wait:3.4 expect:Pursuit.phase=1 expect:Mine.drain>1 hold:W wait:3 shot:led wait:3.6 release:W expect:Mine.depth=0 expect:Tale.home=0 wait:3.5"
+reunion="expect:Tale.home=1 expect:Pursuit.strikes=0 expect:Shift.sealed>60 shot:reunion $(talk 12) wait:3 expect:Supply.dark=0 expect:Supply.live>20 expect:Stock.open=1 shot:ending key:J wait:0.3 key:L wait:0.8 expect:Tale.home=1 expect:Supply.live>20 expect:Tale.speaking=0"
+run "campaign" mine.scene "$west $east $rift $carbide $centre $last $blackout $vigil $reunion"
+# Talking never holds the miner. T finishes a line, then moves to the next.
+run "opening" mine.scene \
+  "wait:1 expect:Tale.speaking=1 shot:odell key:T wait:0.2 expect:Tale.speaking=1 hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 expect:Tale.speaking=1 shot:radio $(talk 12) expect:Tale.speaking=0 hold:W wait:1.5 release:W wait:1 expect:Tale.speaking=1 $(talk 6) expect:Tale.hauled=1 key:L wait:1 expect:Tale.speaking=0 expect:Tale.hauled=1"
+# The grid can be put back, and a rescue breaks the trail she was following.
+run "called off" mine.scene \
+  "$shaft $(talk 30) set:Mine.decoded=1 set:Archive.found=3 wait:0.6 $(talk 30) wait:1 expect:Tale.ready=1 hold:A wait:0.4 release:A wait:0.6 key:T wait:0.3 expect:Supply.dark=1 $(talk 9) expect:Supply.dark=1 wait:0.8 key:T wait:0.3 expect:Supply.dark=0 $(talk 5) wait:0.8 key:T wait:0.3 expect:Supply.dark=1 $(talk 5) hold:D wait:0.42 release:D wait:0.4 hold:S wait:3.2 release:S wait:3.4 expect:Pursuit.phase=1 hold:W wait:3 release:W expect:Pursuit.phase=2 key:R wait:0.5 expect:Pursuit.phase=0 wait:6 expect:Tale.home=0 expect:Mine.depth=0 key:L wait:0.8 expect:Supply.dark=1 expect:Tale.ready=1"
+# A neighbour with something to say, then the same words again.
+run "neighbours" mine.scene \
+  "wait:0.2 set:Mine.bank=9 $(talk 20) wait:1 hold:D wait:0.74 release:D wait:0.4 key:B wait:0.6 expect:Town.diner=1 expect:Tale.speaking=1 $(talk 8) wait:1 hold:D wait:0.55 release:D wait:0.5 expect:Tale.near=1 shot:prompt key:T wait:1 expect:Tale.speaking=1 expect:Tale.near=1 shot:dot key:T wait:0.2 key:T wait:0.8 expect:Tale.speaking=0 key:T wait:0.2 expect:Tale.speaking=1"
 # Pay from two real hauls, reopen all three lots, reload, then rescue a
 # single quartz deposit. The foundry adds one and the crew salvages two.
 funds="wait:0.3 hold:S wait:9 release:S hold:W wait:5 release:W wait:0.5 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.5 expect:Mine.bank=30 expect:Stock.crystal=3 expect:Stock.quartz=2"

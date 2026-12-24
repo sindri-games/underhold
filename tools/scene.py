@@ -8,13 +8,15 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner, conduit, geology, recorders
+    from . import shadows, instruments, miner, conduit, geology, recorders, cast
 else:
-    import shadows, instruments, miner, conduit, geology, recorders
+    import shadows, instruments, miner, conduit, geology, recorders, cast
 from PIL import Image
 
 SEED = 731
 LOTS = {"foundry": 5, "diner": 24, "oxygen": 35}
+# Where everyone stands, clear of the columns that offer a restoration.
+POSTS = {"odell": 17.6, "dot": 27.5, "bram": 8.4, "ilse": 32.5, "sabine": 19}
 WIDTH, DEPTH = 41, 48
 NAMES = "shale fault basalt seam copper quartz bloom gas".split()
 
@@ -121,7 +123,35 @@ def sounds():
         with wave.open(name + ".wav", "wb") as w:
             w.setparams((1, 2, 22050, 0, "NONE", ""))
             w.writeframes(samples)
+    voices()
     loops()
+
+
+def voices():
+    """One syllable each. The register does the acting."""
+    # Fundamental, second partial, breath. The tape is Sabine through a wire.
+    people = {
+        "odell": (118, 0.5, 0.05),
+        "dot": (236, 0.35, 0.03),
+        "bram": (92, 0.7, 0.1),
+        "ilse": (292, 0.2, 0.06),
+        "sabine": (205, 0.4, 0.03),
+        "tape": (205, 1.3, 0.4),
+    }
+    for name, (hz, body, breath) in people.items():
+        rng = random.Random(name)
+        samples = bytearray()
+        for n in range(1100):
+            t = n / 22050
+            # A slight fall makes it speech and not a key click.
+            phase = math.tau * hz * t * (1 - 1.6 * t)
+            v = math.sin(phase) + body * math.sin(2 * phase + 0.4)
+            v += 0.3 * math.sin(3 * phase) + breath * rng.uniform(-1, 1)
+            shape = math.sin(math.pi * n / 1100) ** 0.7
+            samples.extend(struct.pack("<h", int(7000 * v * shape / (1.3 + body))))
+        with wave.open(f"voice-{name}.wav", "wb") as w:
+            w.setparams((1, 2, 22050, 0, "NONE", ""))
+            w.writeframes(samples)
 
 
 def loops():
@@ -414,7 +444,9 @@ def scene():
         size = 5.5
         for state, base in [("open", 469), ("ruin", 477)]:
             name = f"{lot}-{state}"
-            sprite = dict(texture="art/town.png#" + name, layer=-4)
+            sprite = dict(
+                tint=[1, 1, 1, 1], texture="art/town.png#" + name, layer=-4
+            )
             if state == "open":
                 sprite.update(
                     shader="art/town.wgsl",
@@ -625,6 +657,130 @@ def scene():
         {
             "sindri.ui.image": dict(
                 texture="art/dread.png", anchor="center", layer=71, tint=[1, 1, 1, 0]
+            )
+        },
+    )
+
+    def words(name, anchor, x, y, layer, **fields):
+        add(
+            name,
+            x,
+            y,
+            1,
+            1,
+            {
+                "sindri.ui.text": dict(
+                    dict(
+                        text="",
+                        anchor=anchor,
+                        font="fonts/ChakraPetch-Bold.ttf",
+                        font_size=0.05,
+                        line_height=0.062,
+                        layer=layer,
+                    ),
+                    **fields,
+                ),
+                "weave.style": dict(classes=[name]),
+            },
+        )
+
+    figures, faces = cast.bake()
+    for i, (who, x) in enumerate(POSTS.items()):
+        add(
+            f"cast-{i}",
+            x,
+            0.52,
+            1,
+            1,
+            {
+                "sindri.sprite": dict(
+                    tint=[1, 1, 1, 1],
+                    texture=f"art/cast.png#{who}-0",
+                    size=[4 / 3, 4 / 3],
+                    layer=3,
+                ),
+                "sindri.animation.sprite": figures[who],
+            },
+        )
+        # Something they have not said yet.
+        add(
+            f"mark-{i}",
+            x,
+            1.62,
+            1,
+            1,
+            {
+                "sindri.text": dict(
+                    text="",
+                    anchor="center",
+                    font="fonts/ChakraPetch-Bold.ttf",
+                    font_size=0.6,
+                    line_height=0.6,
+                    color=[1, 0.42, 0.08, 1],
+                    layer=8,
+                    outline=dict(width=0.05, color=[0.01, 0.02, 0.06, 0.9]),
+                )
+            },
+        )
+    # Placed by the narrator. ui.weave sizes it for the radio and small screens.
+    slab = dict(kind="rect", anchor="center", fill=[0.003, 0.006, 0.018, 0.95])
+    button = {
+        "sindri.ui.image": dict(
+            texture="art/grit.png", tint=[1, 1, 1, 0], layer=99, anchor="center"
+        ),
+        "sindri.ui.button": dict(label=""),
+    }
+    # Text pivots on the element it belongs to, so the slab is the parent.
+    add("talk", 0, -0.375, 2.1, 0.52, {"sindri.ui.shape": dict(slab, layer=93)})
+    entities[-1]["components"]["weave.style"] = dict(classes=["talk"])
+    first = len(entities)
+    for name, x, y, w, h, components in [
+        (
+            "talk-face",
+            -0.79,
+            0,
+            0.474,
+            0.474,
+            {
+                "sindri.ui.image": dict(
+                    texture="art/faces.png#odell-0", layer=94, anchor="center"
+                ),
+                "sindri.animation.sprite": faces,
+            },
+        ),
+        ("talk-hit", 0, 0, 2.1, 0.52, button),
+    ]:
+        components["weave.style"] = dict(classes=[name])
+        add(name, x, y, w, h, components)
+    words("talk-name", "top_left", -0.51, 0.22, 95)
+    words("talk-words", "top_left", -0.51, 0.13, 95, rich=True, wrap="word")
+    words("talk-more", "bottom_right", 1.02, -0.235, 95)
+    for entity in entities[first:]:
+        entity["parent"] = "talk"
+    offer = {k: dict(v) for k, v in button.items()}
+    offer["sindri.ui.shape"] = dict(slab, layer=93)
+    offer["weave.style"] = dict(classes=["talk-offer"])
+    add("talk-offer", 0, -0.375, 0.5, 0.2, offer)
+    words("talk-label", "center", 0, 0, 95)
+    entities[-1]["components"]["sindri.ui.text"]["text"] = "Talk"
+    entities[-1]["parent"] = "talk-offer"
+    words(
+        "goal",
+        "center",
+        0,
+        0.935,
+        93,
+        outline=dict(width=0.008, color=[0.004, 0.006, 0.02, 0.9]),
+    )
+    add(
+        "narrator",
+        0,
+        0,
+        1,
+        1,
+        {
+            "sindri.script": dict(
+                source="scripts/story.decay", script="Narrator", properties={}
             )
         },
     )

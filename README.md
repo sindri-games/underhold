@@ -1,6 +1,15 @@
 # Underhold
 
-A single-player extraction game for Sindri. Survey 731 is a short playable prototype. Find the gold signal at **X 0, depth 40 m** and carry it back to daylight.
+A single-player extraction game for Sindri. Something is knocking under a mining town that shut eleven years ago. Dig down to it, bring the town back to life with what you find, and work out who is knocking.
+
+## The story
+
+Station 01 has one man left on shift, and he has a spare suit. The survey crew that wore the others was led by Sabine Aker, who sent her people up on the last lift and stayed below to listen. Her three recorders are still down there.
+
+- The line at the top of the screen is always the next step. The order is a suggestion: nothing is locked, and every part of the story waits until you reach it.
+- Talking never stops the game. Conversations sit over the ground on the surface and move to the radio while you dig. Press **T** to finish a line or move to the next, or let them run. Anything interrupted plays again.
+- Restoring a building brings back the person who ran it. Stand beside someone and press **T** to talk. An amber **!** means they have something new to say.
+- The survey is complete when the story is, which takes one more climb after the signal and the logs.
 
 ## First shift
 
@@ -13,6 +22,7 @@ Hold **S** until you cut the quartz at four metres. Release it and fall into the
 - **B** at a surface ruin restores it. Elsewhere on the surface it buys a reserve tank for four alloy. **B** in an excavated tunnel spends six banked alloy on a permanent air and power relay. Connect it to the surface with **C**, then cross it to refill. Deeper basalt costs two units of power per cut.
 - The amber tick on the oxygen gauge is the air a straight climb home would use. **TURN BACK** appears, with one alarm, while you still have a few seconds in hand. Side tunnels are charged as a run back to the shaft you entered by.
 - **R** calls rescue. Running out of oxygen also triggers rescue. You lose loose cargo and the signal reading. The diner crew can salvage some alloy. Your tunnels, relays, purchases and bank survive.
+- **T** talks to whoever is beside you, and moves a conversation along.
 - **M** mutes and unmutes the game. The choice is remembered.
 - **L** at the station reloads the survey. Closing the game abandons the current sortie. You resume at the surface.
 
@@ -23,6 +33,7 @@ Hold **S** until you cut the quartz at four metres. Release it and fall into the
 - Turn for home at once and a clean vertical shaft just about outruns it. Hesitating costs a strike. Staying costs the signal, which returns to its pedestal when you are rescued.
 - It cannot stand on a live conductor. Crossing any powered cable shakes it off, and a line laid to 40 m keeps it away entirely. A live cable also takes the weight of the signal, so you climb at full speed.
 - Once the signal is home, fourteen seconds in the Thermal Rift without a live cable will wake it again. That is where the richest ore is.
+- *Spoiler:* with the signal and all three logs, Odell explains what the echo wants and offers to cut the grid. **T** beside him toggles it. Relays, cooling and shelter all go with it. Wait four seconds below 31 m, then climb with the echo behind you. A touch still costs ten seconds and a rescue loses the trail, but nothing is spent for good, and you can try again.
 
 ## Rebuilding the town
 
@@ -44,6 +55,7 @@ Open the WebGPU build on a phone or tablet in landscape. Turning upright suspend
 - Tap **Jump** while running or sliding against a wall. Hold **Drill** while steering for a horizontal cut, or combine **Jet** and **Drill** to mine overhead.
 - Tap **Cable** to toggle laying. **Build** places a relay underground and restores a ruin when you stand in front of it. Away from ruins, it buys the reserve tank on the surface.
 - Use **Shop / Send** at the station to open equipment. Tap a row to buy, then the footer to close. Hold **Shop / Send** on a powered relay to secure cargo. **Log** opens the survey journal at the station.
+- Tap the speech panel to move a conversation along, and **Talk** when it appears beside someone.
 - For rescue, hold **SOS** until the bar fills and release on the button. Slide off to cancel. Rescue costs your loose cargo.
 
 ## Run locally
@@ -78,9 +90,9 @@ The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assert
 ## Architecture
 
 - [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. Sindri merges solid tiles into collision shapes. The Character 2D controller sweeps the miner against the changing rock, one-way apron and fixed boundaries. Decay integrates gravity and acceleration at the engine simulation step, reads contacts and requests displacement. Grid coordinates drive mining and triggers. Jump requests buffer for 120 ms and remain available for 100 ms after leaving a ledge.
-- [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [Echo](scripts/echo.decay) records the pilot's trail and walks it. [Feedback](scripts/feedback.decay) owns everything cosmetic: floating tallies, the jet and cave beds, and mute. [Shift](scripts/shift.decay) keeps the survey's clock. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
-- Sindri Save keys under `underhold.731.v1.` record the bank, equipment stages, decoded signal, survey clock, counts and an ordered edit log. An equipment key holds the stage reached, so a purchase from an older save reads as stage one. A survey begun before the clock existed is marked untimed and shows no time. The best time and the mute setting sit outside the slot. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
-- This first slice has one baked seed, three geological regions, a staged workshop, a surface-fed power grid, three restorable buildings and one pursuer. Lifts and a seed chooser remain future work. The complete public demo is a later milestone.
+- [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [Echo](scripts/echo.decay) records the pilot's trail and walks it. [Feedback](scripts/feedback.decay) owns everything cosmetic: floating tallies, the jet and cave beds, and mute. [Shift](scripts/shift.decay) keeps the survey's clock. [Story](scripts/story.decay) holds every line of dialogue, the conditions that start them, and the next step. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
+- Sindri Save keys under `underhold.731.v1.` record the bank, equipment stages, decoded signal, survey clock, counts and an ordered edit log. An equipment key holds the stage reached, so a purchase from an older save reads as stage one. A survey begun before the clock existed is marked untimed and shows no time. The best time and the mute setting sit outside the slot. Each story beat and conversation has a flag, set as its last line starts. A survey dug before the story existed marks the introductions it has outgrown and gets a short recap. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
+- This first slice has one baked seed, three geological regions, a staged workshop, a surface-fed power grid, three restorable buildings, five people and one pursuer. Lifts and a seed chooser remain future work. The complete public demo is a later milestone.
 
 ## Visibility
 
@@ -96,7 +108,7 @@ Run `python tools/preview.py Miner.html` and open the generated file to review t
 
 **B** underground spends six alloy on a relay. Red brackets indicate an isolated relay. Mint brackets and a pool of light mean the relay can restore air and drill charge. Rescue leaves infrastructure intact. Existing saves keep all their purchases and relays, which now need a surface connection.
 
-The Cable script owns a separate sparse installation log and the bus tilemap. The low four bits select a directional mask. The next bit marks power. A bounded queue propagates power from the apron as segments are added, including on reload. Connectivity is derived and never serialized. This relies on cables being permanent.
+The Cable script owns a separate sparse installation log and the bus tilemap. The low four bits select a directional mask. The next bit marks power. A bounded queue propagates power from the apron as segments are added, including on reload. Connectivity is derived and never serialized. This relies on cables being permanent. Cutting the grid turns every conductor cold in one pass, and restoring it feeds the top row back through the same queue.
 
 ## Refining and equipment
 
@@ -116,9 +128,9 @@ The geology layer is generated independently from the original survey. Cutting a
 
 ## The missing survey crew
 
-Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home and read the completed log for the ending.
+Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home as well, then talk to Odell.
 
-The finished log also records your dives, rescues and time below ground, next to your best time. Press **N** there to start a new survey, and again to confirm. That erases everything built in the current one and keeps only the best time. On a phone, tap the last line of the log twice.
+Once the survey is closed, the log also records your dives, rescues and time below ground, next to your best time. Press **N** there to start a new survey, and again to confirm. That erases everything built in the current one and keeps only the best time. On a phone, tap the last line of the log twice.
 
 Recorder IDs stay fixed across saves. Only the three receipt flags and the rewards are stored. On a change in live cable count, each silent site checks its own grid cell for power. The field log shares the workshop panel and locks out purchases until closed.
 
@@ -126,4 +138,6 @@ Recorder IDs stay fixed across saves. Only the three receipt flags and the rewar
 
 `tests/play.sh` plays several runs at once, one per processor. Set `JOBS=1` to run them in sequence. The signal, echo and overstayed runs pin the difficulty of the climb: they differ only in how long the miner waits at 40 m. Adjust them together if you change the pace in `scripts/echo.decay` or the climb speeds in `scripts/geology.decay`.
 
-The campaign uses ordinary movement and shop inputs from a fresh world. It crosses the starting shaft after rescue, visits all three recorders, installs carbide and a flux cell, and returns the signal. The station apron sits 0.02 m above rock so that walking across a cut clears the character controller's collision margin. Keep the rig spawn and rescue heights aligned with it.
+Browser tests hear Odell out before they start. In a play run, `key:T` twice per line does the same, and holding other keys works while he talks.
+
+The campaign uses ordinary movement and shop inputs from a fresh world, and ends with the story's last page. It crosses the starting shaft after rescue, visits all three recorders, installs carbide and a flux cell, returns the signal, then has the grid cut and leads the echo up. The station apron sits 0.02 m above rock so that walking across a cut clears the character controller's collision margin. Keep the rig spawn and rescue heights aligned with it.

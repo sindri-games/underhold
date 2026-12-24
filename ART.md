@@ -14,6 +14,14 @@ The orange suit and white ceramic trim belong to human machinery. Cyan marks air
 
 The echo has no drawing of its own. It wears the miner's atlas through `art/echo.wgsl`, which drops the suit into violet shadow, keeps the visor lit and tears a few scanlines. Any new miner clip therefore works for both. `art/dread.png` is its vignette. It shares the falloff of the heat vignette and closes in with distance.
 
+## The people
+
+Everyone at the station is drawn in tools/cast.py on the miner's 64 px grid, with soles on pixel 55 so they share an apron. Give each person one accent, one silhouette and one thing in their hands. Portraits have two frames, mouth shut and open, and a room of their own behind them. On the recordings Sabine is only a suit with a violet visor. Do not show her face before she comes up. The violet edge on her cheek afterwards is deliberate.
+
+Voices are one synthesized syllable each, made in tools/scene.py. Pitch and roughness separate them. The recorder is Sabine's voice with more second partial and more noise.
+
+While the grid is cut, the town and its skyline drop to about two fifths of their brightness. `art/horizon.wgsl` takes that as a parameter, since it resamples the panorama and never sees the sprite's tint.
+
 ## Debris and tallies
 
 Chips are thrown from the cut cell in the colour of what was in it. Emitter colours are linear, so author them as hex through `ink()` in tools/scene.py. World text is linear as well. Keep the amber tick on the oxygen gauge brighter than the bar behind it.
