@@ -32,7 +32,13 @@ def fixture():
     # on natural air, so it has no corresponding terrain edit.
     relays = [len(terrain) + y * width + 20 for y in [3, 4]]
     values = dict(
-        wires=len(wires), cuts=len(cuts), relays=len(relays), decoded=1, spare=0
+        wires=len(wires),
+        cuts=len(cuts),
+        relays=len(relays),
+        decoded=1,
+        spare=0,
+        # As if the survey had been dug before there was a story to tell.
+        told=0,
     )
     for prefix, positions in [("wire", wires), ("edit", cuts + relays)]:
         values.update({prefix + str(i): pos for i, pos in enumerate(positions)})
@@ -60,6 +66,8 @@ def check(binary, shots):
             )
         )
         verify = f"wait:1.5 expect:Supply.live={count} expect:Supply.online=2 expect:Archive.found=3 expect:Stock.quartz=1 expect:Stock.crystal=1 expect:Supply.spare=8"
+        # An old save skips the introductions and is told whose shaft this is.
+        caught_up = "expect:Tale.hauled=1 expect:Tale.speaking=1 shot:returning"
         subprocess.run(
             [
                 binary,
@@ -67,7 +75,7 @@ def check(binary, shots):
                 "run",
                 str(project),
                 "--steps",
-                f"wait:0.3 key:K key:L {verify} key:L {verify} key:J wait:0.4 shot:completed",
+                f"wait:0.3 key:K key:L {verify} {caught_up} key:L {verify} key:J wait:0.4 shot:completed",
                 "--size",
                 "960x540",
                 "--shots",

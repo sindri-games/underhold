@@ -1,0 +1,191 @@
+// The third log is literal: the echo walks the pilot's own trail. It wakes
+// when the signal is lifted, and later whenever someone lingers in the rift.
+// It cannot stand on a live conductor, so a powered line shakes it off. With
+// the grid cut for the last climb, it can be led all the way up instead.
+state Pursuit {
+    // 0 quiet, 1 knocking, 2 walking, 3 home.
+    var phase: number = 0;
+    // Metres of trail between the echo and the pilot.
+    var gap: number = 0;
+    var strikes: number = 0;
+    var unrest: number = 0;
+}
+
+shared const STOLEN: number = 10;
+const HEAD_START: number = 2.2;
+const PACE: number = 7;
+const STEP: number = 0.25;
+shared const PATIENCE: number = 14;
+// With nothing live to scare her off, she does not take as long to come.
+shared const VIGIL: number = 4;
+
+shared fn sheltered() -> bool {
+    return Mine.depth > 0 && Grid.tile(World.find("bus"), Mine.column, Mine.depth - 1) >= 16;
+}
+
+script Echo {
+    var xs: List<number> = [];
+    var ys: List<number> = [];
+    var cursor: number = 0;
+    var delay: number = 0;
+    var hush: number = 0;
+    var rig: Entity = null;
+    var dread: Entity = null;
+    var rescues: number = 0;
+    var rap: number = 0;
+
+    fn start() {
+        rig = World.find("rig");
+        rescues = Mine.recovered;
+        dread = World.find("dread");
+        Pursuit.strikes = 0;
+        quiet();
+    }
+
+    fn quiet() {
+        Pursuit.phase = 0;
+        Pursuit.gap = 0;
+        Pursuit.unrest = 0;
+        this.sprite.tint.a = 0;
+        this.particles.stop();
+        xs.clear();
+        ys.clear();
+    }
+
+    fn gather(wait: number) {
+        quiet();
+        Pursuit.phase = 1;
+        delay = wait;
+        // Crossing several live tiles restarts the count, not the knocking.
+        if hush <= 0 {
+            Audio.play("knocks.wav", 0.6);
+            hush = 4;
+        }
+    }
+
+    fn walk(dt: number) {
+        let from = this.transform.position.x;
+        let height = this.transform.position.y;
+        var left = PACE * dt;
+        while left > 0 && cursor < xs.length {
+            let dx = xs[cursor] - this.transform.position.x;
+            let dy = ys[cursor] - this.transform.position.y;
+            let far = sqrt(dx * dx + dy * dy);
+            if far <= left {
+                this.transform.position.x = xs[cursor];
+                this.transform.position.y = ys[cursor];
+                cursor += 1;
+            } else {
+                this.transform.position.x += dx / far * left;
+                this.transform.position.y += dy / far * left;
+            }
+            left -= far;
+        }
+        let moved = this.transform.position.x - from;
+        if abs(moved) > 0.01 { this.transform.scale.x = sign(moved); }
+        var clip = "run";
+        if this.transform.position.y > height + 0.01 { clip = "jetpack"; }
+        if this.transform.position.y < height - 0.01 { clip = "fall"; }
+        Animation.play(this.entity, clip);
+    }
+
+    fn follow(dt: number) {
+        let x = rig.transform.position.x;
+        let y = rig.transform.position.y;
+        let n = xs.length;
+        if n == 0 || abs(xs[n - 1] - x) + abs(ys[n - 1] - y) >= STEP {
+            xs.push(x);
+            ys.push(y);
+        }
+        if Pursuit.phase == 1 {
+            delay -= dt;
+            Pursuit.gap = (xs.length - 1) * STEP;
+            if delay > 0 { return; }
+            Pursuit.phase = 2;
+            cursor = 0;
+            this.transform.position.x = xs[0];
+            this.transform.position.y = ys[0];
+            this.particles.play();
+        }
+        walk(dt);
+        this.sprite.tint.a = min(0.92, this.sprite.tint.a + dt * 3);
+        Pursuit.gap = (xs.length - cursor) * STEP;
+        if guiding() {
+            // She knocks the whole way up.
+            rap -= dt;
+            if rap <= 0 {
+                rap = 3.4;
+                Audio.play("knocks.wav", 0.35);
+            }
+        }
+        let dx = x - this.transform.position.x;
+        let dy = y - this.transform.position.y;
+        // Up here a touch costs nothing. It is the end of the climb.
+        if guiding() && Mine.depth == 0 && (this.transform.position.y > 0.3 || dx * dx + dy * dy < 0.6) {
+            arrive();
+            return;
+        }
+        if dx * dx + dy * dy < 0.45 {
+            Pursuit.strikes += 1;
+            Rig.on(rig).struck();
+            hush = 0;
+            // It wants the signal back, or a way home. A trespasser is only
+            // warned off, and has as long again before it stirs.
+            if Mine.laden > 0 || guiding() { gather(HEAD_START + 1); }
+            else { quiet(); }
+        }
+    }
+
+    // The last step of the trail is the station apron.
+    fn arrive() {
+        Pursuit.phase = 3;
+        this.particles.stop();
+        Animation.play(this.entity, "idle");
+        // Step out beside the pilot, not on top of them.
+        this.transform.position.y = 0.52;
+        var spot = this.transform.position.x;
+        let pilot = rig.transform.position.x;
+        if abs(spot - pilot) < 1.1 { spot = pilot + 1.2; }
+        if spot > WIDTH - 1 { spot = pilot - 1.2; }
+        bring_home(spot);
+        Audio.play("dock.wav", 0.6);
+    }
+
+    fn update(dt: number) {
+        // Hold still behind menus and the portrait interlock, like the suit.
+        if Stock.open || Controls.mobile && Viewport.aspect <= 1 { return; }
+        hush -= dt;
+        if Pursuit.phase == 3 {
+            this.transform.position.x += (Tale.landing - this.transform.position.x) * min(1, dt * 5);
+            this.sprite.tint.a = max(0, this.sprite.tint.a - dt * 0.7);
+            dread.ui_image.tint.a = max(0, dread.ui_image.tint.a - dt);
+            if this.sprite.tint.a == 0 { quiet(); }
+            return;
+        }
+        // Rescue lifts the pilot straight out. There is no trail to follow.
+        if rescues != Mine.recovered {
+            rescues = Mine.recovered;
+            quiet();
+        }
+        let led = guiding();
+        let safe = Mine.depth == 0 || sheltered();
+        if Pursuit.phase == 0 {
+            if Mine.laden == 0 {
+                // Bringing the signal home does not make the rift any quieter.
+                if Mine.decoded > 0 && Tale.home == 0 && Mine.depth >= THERMAL && !safe { Pursuit.unrest += dt; }
+                else { Pursuit.unrest = max(0, Pursuit.unrest - dt * 2); }
+            }
+            var patience = PATIENCE;
+            if led { patience = VIGIL; }
+            if !safe && (Mine.laden > 0 || Pursuit.unrest >= patience) { gather(HEAD_START); }
+        } else if led { follow(dt); }
+        else if safe || Mine.laden == 0 && Mine.depth < THERMAL - 6 { quiet(); }
+        else { follow(dt); }
+
+        var closeness = 0;
+        if Pursuit.phase == 2 { closeness = clamp(1.15 - Pursuit.gap / 11, 0.15, 1); }
+        if led { closeness = closeness * 0.4; }
+        dread.transform.scale.x = Viewport.aspect * 2;
+        dread.ui_image.tint.a = lerp(dread.ui_image.tint.a, closeness, min(1, dt * 5));
+    }
+}

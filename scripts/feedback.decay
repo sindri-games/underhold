@@ -1,0 +1,75 @@
+// Everything here is cosmetic. Gameplay announces, this script shows.
+// Kinds: 0 copper, 1 quartz, 2 crystal, 3 loss, 4 secured.
+event Tally(words: String, x: number, y: number, kind: number);
+
+// World text takes linear channels: amber, ice, violet, red and mint.
+shared fn tone(kind: number) -> Color {
+    if kind == 0 { return Color(1, 0.42, 0.08); }
+    if kind == 1 { return Color(0.17, 0.85, 1); }
+    if kind == 2 { return Color(0.6, 0.3, 1); }
+    if kind == 3 { return Color(1, 0.13, 0.05); }
+    return Color(0.2, 0.93, 0.5);
+}
+
+script Feedback {
+    var labels: List<Entity> = [];
+    var ages: List<number> = [];
+    var next: number = 0;
+    var sounding: bool = false;
+
+    fn start() {
+        for i in 0..4 {
+            labels.push(World.find("floater-" + i));
+            ages.push(9);
+        }
+        Audio.stop_all();
+        Audio.set_volume("jet", 0);
+        Audio.set_volume("deep", 0);
+        Audio.set_volume("master", 1 - Save.number("underhold.mute", 0));
+    }
+
+    on Tally(words, x, y, kind) {
+        // Stagger bursts of news instead of printing them on top of each other.
+        var lift = 0.75;
+        if ages[(next + 3) % 4] < 0.25 { lift = 1.25; }
+        let label = labels[next];
+        Ui.set_text(label, words);
+        label.world_text.color = tone(kind);
+        label.transform.position.x = x;
+        label.transform.position.y = y + lift;
+        ages[next] = 0;
+        next = (next + 1) % 4;
+    }
+
+    fn update(dt: number) {
+        for i in 0..4 {
+            if ages[i] > 1.3 { continue; }
+            ages[i] += dt;
+            let label = labels[i];
+            label.transform.position.y += dt * 1.5 * max(0, 1 - ages[i]);
+            // Outlines ignore the fill's alpha. Shrink away, then drop the words.
+            label.world_text.font_size = (0.46 + 0.2 * max(0, 1 - ages[i] * 7)) * clamp((1.32 - ages[i]) * 6, 0.05, 1);
+            if ages[i] > 1.3 { Ui.set_text(label, ""); }
+        }
+        // Browsers only unlock audio on a gesture, so wait for the first move.
+        if !sounding && (Mine.jetting > 0 || Mine.depth > 0) {
+            sounding = true;
+            Audio.loop_on("jet", "jet.wav", 0.5);
+            Audio.loop_on("deep", "deep.wav", 0.6);
+        }
+        if sounding {
+            var jet = 0;
+            if !Stock.open { jet = Mine.jetting; }
+            Audio.set_volume("jet", lerp(Audio.volume("jet"), jet, min(1, dt * 12)));
+            var hum = clamp(Mine.depth / 34, 0, 1);
+            if Pursuit.phase > 0 { hum = 1; }
+            Audio.set_volume("deep", lerp(Audio.volume("deep"), hum, min(1, dt * 2)));
+        }
+        // M is also half of the touch host's startup chord. Leave that alone.
+        if Input.Keyboard.just_pressed("M") && !Input.Keyboard.is_down("U") {
+            let mute = 1 - Save.number("underhold.mute", 0);
+            Save.set_number("underhold.mute", mute);
+            Audio.set_volume("master", 1 - mute);
+        }
+    }
+}

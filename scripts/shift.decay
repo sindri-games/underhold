@@ -1,0 +1,75 @@
+// The record of one survey. Counting stops when the lost one is home, so the
+// finished journal keeps the time it was finished in.
+state Shift {
+    var dives: number = 0;
+    var rescues: number = 0;
+    var seconds: number = 0;
+    // Seconds under ground when the survey was completed. Zero until then.
+    var sealed: number = 0;
+    var best: number = 0;
+    // A survey begun before the clock existed has no honest time to show.
+    var untimed: number = 0;
+}
+
+shared fn load_shift() {
+    Shift.dives = Save.number(SLOT + "dives", 0);
+    Shift.rescues = Save.number(SLOT + "rescues", 0);
+    Shift.seconds = Save.number(SLOT + "seconds", 0);
+    Shift.sealed = Save.number(SLOT + "sealed", 0);
+    Shift.best = Save.number(best_key(Claim.number), 0);
+    Shift.untimed = Save.number(SLOT + "untimed", 0);
+    if Shift.untimed == 0 && Save.number(SLOT + "cuts", 0) > 0 && !Save.has(SLOT + "dives") {
+        Shift.untimed = 1;
+        Save.set_number(SLOT + "untimed", 1);
+    }
+}
+
+// Called on every return to the surface, by whichever route.
+shared fn clock_out() {
+    if Shift.sealed > 0 { return; }
+    Save.set_number(SLOT + "dives", Shift.dives);
+    Save.set_number(SLOT + "rescues", Shift.rescues);
+    Save.set_number(SLOT + "seconds", Shift.seconds);
+}
+
+shared fn seal() {
+    if Shift.sealed > 0 || Tale.home == 0 { return; }
+    Shift.sealed = max(1, Shift.seconds);
+    Save.set_number(SLOT + "sealed", Shift.sealed);
+    if Shift.untimed == 0 && (Shift.best == 0 || Shift.sealed < Shift.best) {
+        Shift.best = Shift.sealed;
+        Save.set_number(best_key(Claim.number), Shift.best);
+    }
+}
+
+// Everything belongs to the slot except the times to beat and the mute key.
+// The ground changes in the same breath, so no old cut can land on new rock.
+shared fn start_over(number: number) {
+    var bests: List<number> = [];
+    for i in FIRST_CLAIM..LAST_CLAIM + 1 { bests.push(Save.number(best_key(i), 0)); }
+    let mute = Save.number("underhold.mute", 0);
+    Save.clear();
+    for i in 0..bests.length {
+        if bests[i] > 0 { Save.set_number(best_key(FIRST_CLAIM + i), bests[i]); }
+    }
+    Save.set_number("underhold.mute", mute);
+    Save.set_number("underhold.survey", number);
+    // Sabine lends her spare tank to every survey after her own.
+    if number > FIRST_CLAIM { Save.set_number(SLOT + "tank", 1); }
+    // Shared fields outlive the scene. Left alone, these would complete the
+    // new survey on its first frame, before their owners have started.
+    Tale.home = 0;
+    Mine.decoded = 0;
+    Archive.found = 0;
+    Scene.restart(Scene.current());
+}
+
+shared fn counted(n: number, thing: String) -> String {
+    if n == 1 { return "1 " + thing; }
+    return "" + n + " " + thing + "s";
+}
+
+shared fn stopwatch(seconds: number) -> String {
+    let whole = floor(seconds);
+    return "" + floor(whole / 60) + ":" + (whole % 60).padded(2);
+}

@@ -1,0 +1,65 @@
+// Which ground this is. Survey 731 is baked into the scene. A later claim is
+// laid over it on load, before any saved cut is replayed. The slot is always
+// cleared together with the number, so an edit log never meets other ground.
+state Claim {
+    var number: number = 731;
+    var signal_col: number = 20;
+    var signal_depth: number = 40;
+}
+
+shared fn first_claim() -> bool { return Claim.number == FIRST_CLAIM; }
+
+shared fn next_claim() -> number {
+    if Claim.number >= LAST_CLAIM { return FIRST_CLAIM; }
+    return Claim.number + 1;
+}
+
+shared fn station_name() -> String {
+    return "STATION " + (Claim.number - FIRST_CLAIM + 1).padded(2);
+}
+
+// The first survey keeps the key it had when it was the only one.
+shared fn best_key(number: number) -> String {
+    if number == FIRST_CLAIM { return "underhold.best"; }
+    return "underhold.best." + number;
+}
+
+shared fn bearing(col: number, depth: number, gap: String) -> String {
+    let x = col - 20;
+    var side = "" + x;
+    if x > 0 { side = "+" + x; }
+    return "X " + side + gap + depth + " m";
+}
+
+// Column and depth of recorder i, or of the signal for -1.
+shared fn place(i: number, gap: String) -> String {
+    let places = claim_places(Claim.number);
+    return bearing(places[i * 2 + 2], places[i * 2 + 3], gap);
+}
+
+shared fn stake_claim() {
+    Claim.number = clamp(Save.number("underhold.survey", FIRST_CLAIM), FIRST_CLAIM, LAST_CLAIM);
+    let places = claim_places(Claim.number);
+    Claim.signal_col = places[0];
+    Claim.signal_depth = places[1];
+    if first_claim() { return; }
+    let rock = World.find("rock");
+    let strata = World.find("strata");
+    let recorders = World.find("recorders");
+    let rows = claim_rows(Claim.number);
+    for y in 0..HEIGHT {
+        let row = rows[y];
+        for x in 0..WIDTH {
+            let code = LETTERS.find(row.slice(x, x + 1));
+            let seam = code % 4;
+            var tile = (code - seam) / 4;
+            if tile == 8 { tile = -1; }
+            Grid.set_tile(rock, x, y, tile);
+            Grid.set_tile(strata, x, y, seam - 1);
+        }
+    }
+    let baked = claim_places(FIRST_CLAIM);
+    Grid.set_tile(World.find("hardware"), baked[0], baked[1] - 1, -1);
+    for i in 1..4 { Grid.set_tile(recorders, baked[i * 2], baked[i * 2 + 1] - 1, -1); }
+    for i in 1..4 { Grid.set_tile(recorders, places[i * 2], places[i * 2 + 1] - 1, i - 1); }
+}

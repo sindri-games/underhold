@@ -10,5 +10,8 @@ fn sprite_shader(input: SpriteShaderInput) -> vec4<f32> {
     let inset = clamp(d, 0.5 * sprite_texel_size().x, margin);
     let border = sample_sprite(vec2<f32>(select(inset, 1.0 - inset, east), y));
     let valley = sample_sprite(vec2<f32>(valley_x, y));
-    return mix(border, valley, smoothstep(0.0, 0.026, d));
+    let scene = mix(border, valley, smoothstep(0.0, 0.026, d));
+    // Resampling skips the sprite's tint, so a blackout arrives as a parameter.
+    let lit = 1.0 - input.params.y;
+    return vec4<f32>(scene.rgb * vec3<f32>(lit, lit, min(1.0, lit * 1.12)), scene.a);
 }

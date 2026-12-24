@@ -33,7 +33,7 @@ jobs:
           python-version: '3.12'
       - run: pip install Pillow==13.0.0
       - run: python -m unittest discover -s tests
-      - run: python tools/scene.py && git diff --exit-code -- mine.scene art/lode.sheet art/miner.sheet
+      - run: python tools/scene.py && git diff --exit-code -- mine.scene art/lode.sheet art/miner.sheet art/cast.sheet art/faces.sheet scripts/ground.decay
 
   play:
     name: Check and play
@@ -91,6 +91,8 @@ jobs:
         run: underhold/tests/play.sh "$PWD/tools-bin/sindri" "$PWD/shots"
       - name: Restore branched power and verify one-time rewards
         run: python3 underhold/tests/network.py "$PWD/tools-bin/sindri" "$PWD/shots"
+      - name: Load every claim and compare its ground
+        run: python3 underhold/tests/claims.py "$PWD/tools-bin/sindri" "$PWD/shots"
       - name: Verify every miner clip reaches its last frame
         run: python3 underhold/tests/animations.py "$PWD/tools-bin/sindri"
       - name: Export contains every scene, script and the font

@@ -26,18 +26,25 @@ script Workshop {
     var offers: List<Entity> = [];
     var journal: bool = false;
     var heading: Entity = null;
-    var sites: List<String> = ["X -2    10 m", "X +7    19 m", "X +5    34 m"];
-    var tapes: List<String> = ["Heard three knocks below the lift.", "Cut power. Knocking continued.", "The echo arrives before I knock."];
     var panel: Entity = null;
     var balance: Entity = null;
     var footer: Entity = null;
     var rows: List<Entity> = [];
     var costs: List<Entity> = [];
-    var labels: List<String> = ["Reserve tank    +25 s air", "Carbide bit    Halve basalt cost", "Scrubber    Vent loss reduced to 3 s", "Cargo rack    Four extra slots", "Flux cell    +12 drill charge"];
+    var confirming: bool = false;
+    // Three entries per row, one per stage. The saved number is the stage
+    // reached, so equipment bought before stages existed is already stage one.
     var keys: List<String> = ["tank","cutter","filter","rack","capacitor"];
-    var alloy: List<number> = [4,6,5,8,9];
-    var quartz: List<number> = [0,1,1,0,0];
-    var crystal: List<number> = [0,0,0,0,1];
+    var stages: List<number> = [3,2,2,3,3];
+    var labels: List<String> = [
+        "Reserve tank    +25 s air", "Reserve tank II    +25 s air", "Reserve tank III    +25 s air",
+        "Carbide bit    Halve basalt cost", "Diamond bit    Cut a third faster", "",
+        "Scrubber    Vent loss reduced to 3 s", "Rift lining    Halve the heat drain", "",
+        "Cargo rack    Four extra slots", "Cargo rack II    Four extra slots", "Cargo rack III    Four extra slots",
+        "Flux cell    +12 drill charge", "Flux cell II    +12 drill charge", "Flux cell III    +12 drill charge"];
+    var alloy: List<number> = [4,16,36, 6,24,0, 5,20,0, 8,20,40, 9,22,45];
+    var quartz: List<number> = [0,1,2, 1,2,0, 1,2,0, 0,1,2, 0,1,2];
+    var crystal: List<number> = [0,0,1, 0,2,0, 0,1,0, 0,0,1, 1,1,2];
 
     fn refresh() {
         Mine.tank = Save.number(SLOT + "tank",0);
@@ -50,6 +57,8 @@ script Workshop {
     }
 
     fn start() {
+        // The first script to start. Everyone after it reads the ground it lays.
+        stake_claim();
         heading = World.find("heading");
         panel = World.find("workshop");
         balance = World.find("balance");
@@ -58,69 +67,122 @@ script Workshop {
         for i in 0..5 { offers.push(World.find("purchase-" + i)); }
         Stock.open = false;
         refresh();
+        load_shift();
         World.set_active(panel,false);
     }
 
-    fn owned(i: number) -> bool {
-        return Save.number(SLOT + keys[i],0) > 0;
-    }
+    fn stage(i: number) -> number { return Save.number(SLOT + keys[i],0); }
+    fn complete(i: number) -> bool { return stage(i) >= stages[i]; }
+    // The next stage on offer, or the last one once the row is complete.
+    fn offer(i: number) -> number { return i * 3 + min(stage(i), stages[i] - 1); }
 
     fn message(words: String, mobile: String) {
         if Controls.mobile { Ui.set_text(footer,mobile + "    /    Tap to close"); }
         else { Ui.set_text(footer,words); }
     }
 
+    fn record() -> String {
+        var summary = "Survey complete";
+        if Shift.untimed == 0 {
+            summary = "Complete    /    " + counted(Shift.dives,"dive") + "    /    " + counted(Shift.rescues,"rescue") + "    /    " + stopwatch(Shift.sealed);
+        }
+        if Shift.best > 0 { summary += "    /    Best " + stopwatch(Shift.best); }
+        return summary;
+    }
+
+    // Where everyone ended up. A building left in ruins has nobody in it.
+    fn epilogue() {
+        Ui.set_text(heading,"SURVEY " + Claim.number + "    /    CLOSED");
+        Ui.set_text(balance,record());
+        var keeping = "Off shift, for once";
+        var keeper = "Odell Strand";
+        var absent = "Never came back";
+        if !first_claim() {
+            keeper = "Sabine Aker";
+            keeping = "Still listening";
+            absent = "Stayed shut";
+        }
+        let fates: List<String> = ["Home", keeping, absent, absent, absent];
+        var names: List<String> = [lost_name() + " " + lost_surname(), keeper, "Dot    /    Night Shift Diner", "Bram    /    West Foundry", "Ilse    /    Oxygen Garden"];
+        for i in 0..5 {
+            var fate = fates[i];
+            if i == 2 && Town.diner > 0 { fate = "Open all night"; }
+            if i == 3 && Town.foundry > 0 { fate = "Running hot"; }
+            if i == 4 && Town.oxygen > 0 { fate = "In leaf"; }
+            Ui.set_text(rows[i],names[i]);
+            Ui.set_text(costs[i],fate);
+        }
+        confirming = false;
+        message("N   Go on to survey " + next_claim() + "      J   Return to the station","Tap the last line for survey " + next_claim());
+    }
+
     fn logbook() {
-        Ui.set_text(heading,"SURVEY 731    /    FIELD LOG");
-        var summary = "Power the recorders      " + Archive.found + " / 3";
-        if Archive.found == 3 { summary = "All recordings recovered"; }
-        if Archive.found == 3 && Mine.decoded > 0 { summary = "Survey complete    /    All recordings recovered"; }
-        Ui.set_text(balance,summary);
+        Ui.set_text(heading,"SURVEY " + Claim.number + "    /    FIELD LOG");
+        if Shift.sealed > 0 { Ui.set_text(balance,record()); }
+        else { Ui.set_text(balance,goal()); }
         for i in 0..3 {
             var line = "Recorder " + (i+1) + "   /   Silent";
-            if recovered_log(i) { line = tapes[i]; }
+            if recovered_log(i) { line = tape_note(i); }
             Ui.set_text(rows[i],line);
-            Ui.set_text(costs[i],sites[i]);
+            Ui.set_text(costs[i],place(i,"    "));
         }
         var signal = "Bring the gold signal home";
-        if Mine.decoded > 0 { signal = "Source located inside Station 01."; }
+        if Mine.decoded > 0 { signal = signal_note(); }
         Ui.set_text(rows[3],signal);
-        Ui.set_text(costs[3],"X 0    40 m");
+        Ui.set_text(costs[3],place(-1,"    "));
         var ending = "Awaiting all three logs and signal";
+        var where = "At the station";
         if Mine.decoded > 0 && Archive.found == 3 { ending = "Three knocks. From inside your helmet."; }
+        if Mine.decoded > 0 && Archive.found == 3 && !first_claim() { ending = "Waiting for a lamp to follow."; }
+        if Tale.home > 0 {
+            ending = lost_name() + " was right behind me.";
+            where = "Home";
+        }
         Ui.set_text(rows[4],ending);
-        Ui.set_text(costs[4]," ");
-        message("C   Lay cable as you move      J   Return","Lay cable as you move");
+        Ui.set_text(costs[4],where);
+        confirming = false;
+        if Shift.sealed > 0 { message("N   Go on to survey " + next_claim() + "      M   Sound      J   Return","Tap the last line for survey " + next_claim()); }
+        else { message("C   Lay cable as you move      M   Sound      J   Return","Lay cable as you move"); }
+    }
+
+    // Two deliberate presses. Everything built in this survey stays behind.
+    fn new_survey() {
+        if Shift.sealed == 0 { return; }
+        if confirming { start_over(next_claim()); return; }
+        confirming = true;
+        message("Leave these tunnels for good?      N   Leave      J   Stay","Tap the last line again to leave for good");
     }
 
     fn render() {
-        Ui.set_text(heading,"STATION 01     /     EQUIPMENT");
+        Ui.set_text(heading,station_name() + "     /     EQUIPMENT");
         Ui.set_text(balance,"STORES      " + Mine.bank + " alloy      " + Stock.quartz + " quartz      " + Stock.crystal + " crystal");
         for i in 0..5 {
-            var price = "" + alloy[i] + " alloy";
-            if quartz[i] > 0 { price += " + 1 quartz"; }
-            if crystal[i] > 0 { price += " + 1 crystal"; }
-            if owned(i) { price = "INSTALLED"; }
-            var label = "[ " + (i + 1) + " ]     " + labels[i];
-            if Controls.mobile { label = labels[i]; }
+            let next = offer(i);
+            var price = "" + alloy[next] + " alloy";
+            if quartz[next] > 0 { price += " + " + quartz[next] + " quartz"; }
+            if crystal[next] > 0 { price += " + " + crystal[next] + " crystal"; }
+            if complete(i) { price = "INSTALLED"; }
+            var label = "[ " + (i + 1) + " ]     " + labels[next];
+            if Controls.mobile { label = labels[next]; }
             Ui.set_text(rows[i],label);
             Ui.set_text(costs[i],price);
         }
     }
 
     fn buy(i: number) {
-        if owned(i) { return; }
-        if Mine.bank < alloy[i] || Stock.quartz < quartz[i] || Stock.crystal < crystal[i] {
+        if complete(i) { return; }
+        let next = offer(i);
+        if Mine.bank < alloy[next] || Stock.quartz < quartz[next] || Stock.crystal < crystal[next] {
             message("Insufficient stores    /    E   Return","Insufficient stores");
             return;
         }
-        Mine.bank -= alloy[i];
-        Stock.quartz -= quartz[i];
-        Stock.crystal -= crystal[i];
+        Mine.bank -= alloy[next];
+        Stock.quartz -= quartz[next];
+        Stock.crystal -= crystal[next];
         Save.set_number(SLOT + "bank",Mine.bank);
         Save.set_number(SLOT + "quartz",Stock.quartz);
         Save.set_number(SLOT + "crystal",Stock.crystal);
-        Save.set_number(SLOT + keys[i],1);
+        Save.set_number(SLOT + keys[i],stage(i) + 1);
         refresh();
         render();
         Audio.play("dock.wav",0.5);
@@ -130,6 +192,15 @@ script Workshop {
     fn update(dt: number) {
         if Input.Keyboard.just_pressed("U") && Input.Keyboard.just_pressed("M") {
             Controls.mobile = true;
+        }
+        seal();
+        if Tale.curtain && !Stock.open {
+            Tale.curtain = false;
+            journal = true;
+            Stock.open = true;
+            World.set_active(panel,true);
+            epilogue();
+            return;
         }
         if Controls.mobile && Stock.open && Ui.is_pressed(World.find("dismiss")) {
             Stock.open = false;
@@ -146,6 +217,9 @@ script Workshop {
                 render();
                 message("1 - 5   Install equipment      E   Return","Tap a row to install");
             }
+        }
+        if Stock.open && journal && !log_key {
+            if Input.Keyboard.just_pressed("N") || Controls.mobile && Ui.is_pressed(offers[4]) { new_survey(); }
         }
         if !Stock.open || journal { return; }
         if Controls.mobile {

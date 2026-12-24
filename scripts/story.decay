@@ -1,0 +1,548 @@
+// Survey 731, told while the pilot works. Later claims keep their words in
+// elsewhere.decay and share everything else here. Nothing here stops the game: a beat
+// types itself out over the ground on the surface, or over the radio below it.
+// A beat counts as heard on its last line, so an interrupted one plays again.
+state Tale {
+    // Whoever was lost is home. Everything after this is epilogue.
+    var home: number = 0;
+    // Whoever is close enough to talk to, or -1.
+    var near: number = -1;
+    var speaking: bool = false;
+    // The station has explained the last job and is waiting for the word.
+    var ready: bool = false;
+    var hauled: bool = false;
+    // Asks the workshop panel to open the closing page.
+    var curtain: bool = false;
+    var landing: number = 19;
+}
+
+shared const ARRIVE: number = 0;
+shared const RADIO: number = 1;
+shared const HAUL: number = 2;
+shared const DINER: number = 3;
+shared const FOUNDRY: number = 4;
+shared const GARDEN: number = 5;
+shared const TAPE: number = 6;
+shared const VIOLET: number = 9;
+shared const RIFT: number = 10;
+shared const LIFTED: number = 11;
+shared const STRUCK: number = 12;
+shared const RESCUED: number = 13;
+shared const SIGNAL: number = 14;
+shared const KNOCK: number = 15;
+shared const ANSWER: number = 16;
+shared const FOLLOW: number = 17;
+shared const HOME: number = 18;
+const BEATS: number = 19;
+// These three are started by name, never by the scan.
+shared const DARK: number = 19;
+shared const LIT: number = 20;
+const RETURNING: number = 21;
+const CHAT: number = 22;
+
+const LOST: number = 4;
+const TOPICS: number = 4;
+const LETTERS: number = 44;
+
+shared fn cast_name(i: number) -> String {
+    if i == 0 { return keeper_name(); }
+    if i == 1 { return "Dot"; }
+    if i == 2 { return "Bram"; }
+    if i == 3 { return "Ilse"; }
+    return lost_name();
+}
+
+// The grid is down on purpose and the echo is being led, not outrun.
+shared fn guiding() -> bool {
+    return Tale.home == 0 && Supply.dark > 0 && Mine.decoded > 0 && Archive.found == 3;
+}
+
+shared fn bring_home(x: number) {
+    Tale.home = 1;
+    Tale.landing = x;
+    Save.set_number(SLOT + "home", 1);
+}
+
+// One next step, always. The order is a suggestion. Nothing is locked.
+shared fn goal() -> String {
+    if Tale.home > 0 { return lost_name() + " is home"; }
+    if guiding() {
+        if Pursuit.phase > 0 { return "Lead " + them() + " up to the station"; }
+        return "Wait for three knocks below 31 m";
+    }
+    if Mine.decoded > 0 && Archive.found == 3 { return "Talk to " + keeper_name() + " at the station"; }
+    if Mine.laden > 0 { return "Carry the signal home"; }
+    if !Tale.hauled { return "Dig under the station and bring up ore"; }
+    if Town.diner == 0 { return "Reopen the Night Shift Diner    X +4"; }
+    if !recovered_log(0) { return "Run a live cable to the recorder    " + place(0,", "); }
+    if Town.foundry == 0 { return "Relight the West Foundry    X -15"; }
+    if !recovered_log(1) { return "Power the second recorder    " + place(1,", "); }
+    if Town.oxygen == 0 { return "Replant the Oxygen Garden    X +15"; }
+    if !recovered_log(2) { return "Power the last recorder    " + place(2,", "); }
+    return "Find the signal    " + place(-1,", ");
+}
+
+fn beat_lines(beat: number) -> List<String> {
+    if !first_claim() { return elsewhere_lines(beat); }
+    if beat == ARRIVE { return [
+        "odell|You'll be the pilot. I'm Odell Strand. I keep the lights on here, and lately that's the whole job.",
+        "odell|This town's been shut eleven years. Then last month the old survey line started knocking. Three knocks, from forty metres down.",
+        "odell|That suit's the last one on our rack. Dig under the station, bring up whatever shines, and we'll work our way to it."]; }
+    if beat == RADIO { return [
+        "odell|Radio's clear. Your jets don't need the drill battery, so you can always fly home. Just watch the amber tick on your air."]; }
+    if beat == HAUL { return [
+        "odell|That's the first ore across this apron since the town emptied. Keep it coming and we might get some people back.",
+        "odell|Start with the diner at X +4. Six alloy covers it. I know someone who'd come home for that place."]; }
+    if beat == DINER { return [
+        "dot|Who put my sign back up? Odell, you told me this place was a write-off.",
+        "odell|I said I was a write-off, Dot. The diner was always fine.",
+        "dot|Sit down, pilot, the coffee's on. If you get stuck below, my regulars will haul up what they can of your ore."]; }
+    if beat == FOUNDRY { return [
+        "bram|Fire's lit. I'm Bram. I drilled for Survey 731 before it went wrong, and I came up on the last lift.",
+        "bram|Send me your ore and I'll get one more alloy out of every lump. I owe that hole a few shifts."]; }
+    if beat == GARDEN { return [
+        "ilse|The moss waited for me. Eleven years with nobody to talk to, and it's doing better than I am.",
+        "ilse|I'm Ilse. I ran the air for Sabine's crew. Your tanks hold more than the company admits, so I've topped them up."]; }
+    if beat == TAPE { return [
+        "tape|Sabine Aker, Survey 731, ten metres. We heard three knocks below the lift. There is nobody below the lift.",
+        "tape|I've sent Bram and Ilse up. I'm staying down to listen.",
+        "odell|That's her. Eleven years, and she sounds like she just stepped out. There are two more recorders. Get them powered."]; }
+    if beat == TAPE + 1 { return [
+        "tape|Nineteen metres. I thought the knocking was in the power line, so I cut the power at the junction here.",
+        "tape|It kept going. It sounds closer with the line dead.",
+        "odell|She cut it? That can't be right. I cut it. The lights were failing, and I pulled the breaker to save the lift.",
+        "odell|She was still down there on that line. I've spent eleven years sure that's what killed her."]; }
+    if beat == TAPE + 2 { return [
+        "tape|Thirty-four metres. The echo arrives before I knock. I raise my hand, I hear it, and then I do it.",
+        "tape|Something down here holds on to sounds and lets them go out of order. What I've been hearing hasn't happened yet.",
+        "tape|So, whoever you are: I heard you. I'm coming up behind you. I can't cross a live line, so leave it dead for me.",
+        "odell|Behind who? Sabine, behind who?"]; }
+    if beat == VIOLET { return [
+        "odell|That's the Violet Fault. Sabine Aker's crew took a month to get that deep, and they had a lift."]; }
+    if beat == RIFT { return [
+        "odell|You're in the Thermal Rift. The heat burns your air twice as fast. A live cable cools the suit, so bring the line with you."]; }
+    if beat == LIFTED { return [
+        "odell|I can hear that from up here. Something's moving behind you, pilot. Come home. Don't stop to look."]; }
+    if beat == STRUCK { return [
+        "odell|You just lost ten seconds of air without breathing it. Whatever that is, it can't follow you across a live cable."]; }
+    if beat == RESCUED { return [
+        "odell|Got you. The ore's gone, but everything you built down there is still standing. Get your breath and go again."]; }
+    if beat == SIGNAL { return [
+        "odell|It stopped the moment you came up. No, wait. Listen. It was never calling the station. It's calling your helmet.",
+        "odell|Survey helmets were made in pairs, so a crew could knock to each other when the radio died. Yours was the spare.",
+        "odell|Sabine went down in the other one."]; }
+    if beat == KNOCK { return [
+        "dot|You did it again, pilot. Three knocks on my counter before you sat down.",
+        "dot|Only one person ever did that in here. She used to bring her kid in, nine years old, who always finished her pie.",
+        "dot|I won't say a word to the others. But the pie's on the house, Wren."]; }
+    if beat == ANSWER { return [
+        "odell|I played the tapes against that signal. The knocks Sabine heard eleven years ago are yours. Same helmet, same hand.",
+        "odell|So that thing on your heels isn't hunting you. That's Sabine, trying to follow you home.",
+        "odell|And every time she gets close she hits a live cable and loses you. We've wired half this mountain against her.",
+        "odell|Come and talk to me when you're ready. I'll have to cut the power."]; }
+    if beat == DARK { return [
+        "odell|Grid's down. No relays, no cooling, only what's in your tanks. Last time I did this, I left her there.",
+        "odell|Go below 31 metres and wait for three knocks. Then climb. Stay just ahead of her until you're both up here."]; }
+    if beat == LIT { return [
+        "odell|Power's back on. We'll try again when you're ready. Come and tell me, and I'll cut it."]; }
+    if beat == FOLLOW { return [
+        "odell|That's her. Keep ahead, she's cold enough to take your air. Bring her up, pilot."]; }
+    if beat == RETURNING { return [
+        "odell|You've been up and down that shaft for days, and I never told you whose it was. Sabine Aker's. Survey 731.",
+        "odell|Eleven years ago she heard knocking down there. She sent her crew up and stayed to record it. Those recorders are hers."]; }
+    var finale: List<String> = [
+        "sabine|Three knocks. I only went back to see who it was.",
+        "sabine|Wren. You got tall.",
+        "odell|Sabine. I cut the line on you.",
+        "sabine|I'd already cut it, Odell. Put the lights back on, would you? It's dark out here."];
+    if Town.diner > 0 { finale.push("dot|Your supper's been on that counter eleven years. Sit down, the pair of you. I'll make another."); }
+    else { finale.push("odell|Come inside. Both of you. I'll put the kettle on."); }
+    return finale;
+}
+
+// Four things each. The first is always available and the last needs an ending.
+fn small_talk(who: number, topic: number) -> String {
+    if !first_claim() { return elsewhere_talk(who, topic); }
+    if who == 0 {
+        if topic == 0 { return "odell|The company stopped answering nine years ago. I still send the reports. Somebody ought to know we're here."; }
+        if topic == 1 { return "odell|She knocked on that station door every night. Three times. I'd say it's open, and she'd say she knew."; }
+        if topic == 2 { return "odell|I left the station lamp on so she could find her way back. I never told anyone that's what it was for."; }
+        return "odell|Quiet shift tonight. First one I've ever liked.";
+    }
+    if who == 1 {
+        if topic == 0 { return "dot|We ran all night so nobody had to come up to a dark town. Then one winter they all went home at once."; }
+        if topic == 1 { return "dot|Sabine never finished a coffee in her life. She'd leave it on the counter to hold her seat."; }
+        if topic == 2 { return "dot|What are you now, twenty? You've got her way of not answering a question."; }
+        return "dot|That booth is yours and hers for as long as you want it. I've stopped writing the bill.";
+    }
+    if who == 2 {
+        if topic == 0 { return "bram|See the pale cracks in the rock? That's a fault. It drills for free. Sabine mapped half this mountain by following those."; }
+        if topic == 1 { return "bram|She put us on the lift and said ten minutes. Ilse counted them out loud. I still can't stand a stopwatch."; }
+        if topic == 2 { return "bram|Gold glints mean a double seam. Same room in your hold, twice the metal. Be greedy about those."; }
+        return "bram|She walked in, looked at my furnace and said it was running cold. Eleven years gone, and she was right.";
+    }
+    if who == 3 {
+        if topic == 0 { return "ilse|The red pockets are old gas. The scrubber in the workshop takes most of it. Your lungs take the rest."; }
+        if topic == 1 { return "ilse|I counted to six hundred on that lift. Then I started again, in case I'd gone too fast."; }
+        if topic == 2 { return "ilse|The moss leans toward the shaft now. It used to lean toward the lamps. I've stopped correcting it."; }
+        return "ilse|I've put a chair by the tanks for Sabine. She falls asleep in it. I don't count any more.";
+    }
+    if topic == 0 { return "sabine|It never felt like eleven years. It was one long climb, with somebody's lamp always just ahead of me."; }
+    if topic == 1 { return "sabine|I heard you grow up, you know. Bits of it, in the wrong order. You were a terrible singer."; }
+    if topic == 2 { return "sabine|I kept that helmet's twin on the rack for you. I thought you'd be older. Or I thought I'd be younger."; }
+    return "sabine|There were other knocks down there, further off. Other ground. The field log has the forms, if you feel like digging.";
+}
+
+script Narrator {
+    var rig: Entity = null;
+    var people: List<Entity> = [];
+    var marks: List<Entity> = [];
+    var panel: Entity = null;
+    var portrait: Entity = null;
+    var title: Entity = null;
+    var speech: Entity = null;
+    var more: Entity = null;
+    var offer: Entity = null;
+    var task: Entity = null;
+    var heard: List<bool> = [];
+    var told: List<bool> = [];
+    var caught_up: bool = false;
+
+    var beat: number = -1;
+    var lines: List<String> = [];
+    var line: number = 0;
+    var words: String = "";
+    var shown: number = 0;
+    var linger: number = 0;
+    var clock: number = 0;
+    var breath: number = 0;
+    var settled: number = 0;
+    var rescues: number = 0;
+    var shaken: number = 0;
+    var awake: bool = false;
+    var gloom: number = 0;
+    var layout: number = -1;
+
+    fn start() {
+        rig = World.find("rig");
+        rescues = Mine.recovered;
+        for i in 0..5 {
+            people.push(World.find("cast-" + i));
+            marks.push(World.find("mark-" + i));
+        }
+        panel = World.find("talk");
+        portrait = World.find("talk-face");
+        title = World.find("talk-name");
+        speech = World.find("talk-words");
+        more = World.find("talk-more");
+        offer = World.find("talk-offer");
+        task = World.find("goal");
+        Tale.home = Save.number(SLOT + "home", 0);
+        Tale.near = -1;
+        Tale.speaking = false;
+        Tale.curtain = false;
+        for i in 0..BEATS { heard.push(Save.number(SLOT + "beat" + i, 0) > 0); }
+        for i in 0..5 * TOPICS { told.push(Save.number(SLOT + "chat" + i, 0) > 0); }
+        Tale.hauled = heard[HAUL];
+        Tale.ready = heard[ANSWER];
+        // Everyone can wear any figure. Dress the two posts that change hands.
+        Animation.play(people[0], keeper_name().lowercase);
+        Animation.play(people[LOST], lost_name().lowercase);
+        people[LOST].transform.position.x = 19;
+        people[LOST].sprite.tint.a = Tale.home;
+        World.set_active(panel, false);
+        World.set_active(offer, false);
+        attend();
+    }
+
+    fn here(i: number) -> bool {
+        if i == 0 { return true; }
+        if i == 1 { return Town.diner > 0; }
+        if i == 2 { return Town.foundry > 0; }
+        if i == 3 { return Town.oxygen > 0; }
+        return Tale.home > 0;
+    }
+
+    fn attend() {
+        for i in 0..5 { World.set_active(people[i], here(i)); }
+    }
+
+    // A survey begun before there was a story has already earned part of it.
+    fn catch_up() {
+        caught_up = true;
+        if Save.number(SLOT + "told", 0) > 0 { return; }
+        Save.set_number(SLOT + "told", 1);
+        if !first_claim() {
+            // Nobody needs the radio explained twice.
+            remember(RADIO);
+            remember(VIOLET);
+            remember(KNOCK);
+            return;
+        }
+        if Mine.cuts == 0 { return; }
+        for i in 0..ANSWER {
+            if i == ARRIVE || i == RADIO || i == HAUL || due(i) { remember(i); }
+        }
+        play(RETURNING, beat_lines(RETURNING));
+    }
+
+    fn due(i: number) -> bool {
+        let up = Mine.depth == 0;
+        if i == ARRIVE { return up; }
+        if i == RADIO { return Mine.depth >= 3; }
+        if i == HAUL { return up && Mine.bank > 0; }
+        if i == DINER { return up && Town.diner > 0; }
+        if i == FOUNDRY { return up && Town.foundry > 0; }
+        if i == GARDEN { return up && Town.oxygen > 0; }
+        if i >= TAPE && i < TAPE + 3 { return recovered_log(i - TAPE); }
+        if i == VIOLET { return Mine.depth >= 19 && Mine.depth < THERMAL; }
+        if i == RIFT { return Mine.depth >= THERMAL && !sheltered() && Supply.dark == 0; }
+        if i == LIFTED { return Mine.laden > 0; }
+        if i == STRUCK { return Pursuit.strikes > 0 && !guiding(); }
+        if i == RESCUED { return up && shaken > 0; }
+        if i == SIGNAL { return up && Mine.decoded > 0; }
+        if i == KNOCK {
+            let counter = abs(rig.transform.position.x - people[1].transform.position.x) < 5;
+            return up && Town.diner > 0 && Archive.found >= 2 && (counter || Archive.found == 3 && Mine.decoded > 0);
+        }
+        if i == ANSWER { return up && Archive.found == 3 && Mine.decoded > 0; }
+        if i == FOLLOW { return guiding() && Pursuit.phase > 0; }
+        return Tale.home > 0;
+    }
+
+    // These cannot wait for someone to finish a sentence.
+    fn urgent(i: number) -> bool { return i == LIFTED || i == FOLLOW || i == HOME; }
+
+    fn remember(i: number) {
+        if i >= BEATS { return; }
+        heard[i] = true;
+        Save.set_number(SLOT + "beat" + i, 1);
+        if i == HAUL { Tale.hauled = true; }
+        if i == ANSWER { Tale.ready = true; }
+    }
+
+    fn play(i: number, script_lines: List<String>) {
+        beat = i;
+        lines = script_lines;
+        line = 0;
+        breath = 0.5;
+        settled = 0.5;
+        Tale.speaking = true;
+        World.set_active(panel, true);
+        speak();
+    }
+
+    fn speak() {
+        let raw = lines[line];
+        let cut = raw.find("|");
+        let who = raw.slice(0, cut);
+        words = raw.slice(cut + 1, raw.length);
+        shown = 0;
+        linger = 1.5 + words.length * 0.034;
+        var label = who.uppercase;
+        if who == "tape" { label = "RECORDER    /    " + lost_name().slice(0, 1) + ". " + lost_surname().uppercase; }
+        Ui.set_text(title, label);
+        Ui.set_class(title, "tape", who == "tape" || who == lost_name().lowercase);
+        Animation.play(portrait, who + "-talk");
+        voice = who;
+        // A tape needs all of its lines. Anything shorter counts once it starts.
+        if line == lines.length - 1 { remember(beat); }
+        // Sabine asks for the lights. They come back while she is asking.
+        if beat == HOME && line == min(3, lines.length - 1) { Supply.dark = 0; }
+        reveal();
+    }
+    var voice: String = "";
+
+    fn reveal() {
+        let n = min(floor(shown), words.length);
+        // The rest is set in clear ink, so no word ever jumps to another line.
+        Ui.set_text(speech, words.slice(0, n) + "[color=#00000000]" + words.slice(n, words.length) + "[/color]");
+    }
+
+    fn hush() {
+        let last = beat;
+        beat = -1;
+        Tale.speaking = false;
+        World.set_active(panel, false);
+        if last == HOME {
+            Supply.dark = 0;
+            Tale.curtain = true;
+        }
+    }
+
+    fn advance() {
+        if shown < words.length {
+            shown = words.length;
+            reveal();
+            Animation.play(portrait, voice);
+            return;
+        }
+        line += 1;
+        if line < lines.length { speak(); }
+        else { hush(); }
+    }
+
+    fn type_out(dt: number) {
+        if shown < words.length {
+            let before = floor(shown / 3);
+            shown += dt * LETTERS;
+            reveal();
+            if awake && floor(shown / 3) > before && words.slice(floor(shown) - 1, floor(shown)) != " " {
+                Audio.play_on("voice", "voice-" + voice + ".wav", 0.3);
+            }
+            if shown >= words.length { Animation.play(portrait, voice); }
+            return;
+        }
+        linger -= dt;
+        if linger <= 0 { advance(); }
+    }
+
+    fn open_topic(who: number, topic: number) -> bool {
+        if topic == 0 || who == LOST { return here(who); }
+        if topic == 1 { return Archive.found >= 1; }
+        if topic == 2 {
+            if who == 1 && first_claim() { return heard[KNOCK]; }
+            return Archive.found >= 2;
+        }
+        return Tale.home > 0;
+    }
+
+    // The first thing not yet said, or the latest thing worth repeating.
+    fn topic_for(who: number, fresh: bool) -> number {
+        var latest = 0;
+        for i in 0..TOPICS {
+            if !open_topic(who, i) { continue; }
+            if !told[who * TOPICS + i] { return i; }
+            latest = i;
+        }
+        if fresh { return -1; }
+        return latest;
+    }
+
+    fn talk(who: number) {
+        if who == 0 && Tale.ready && Tale.home == 0 {
+            Supply.dark = 1 - Supply.dark;
+            Save.set_number(SLOT + "dark", Supply.dark);
+            Audio.play("alarm.wav", 0.3);
+            if Supply.dark > 0 { play(DARK, beat_lines(DARK)); }
+            else { play(LIT, beat_lines(LIT)); }
+            return;
+        }
+        let topic = topic_for(who, false);
+        told[who * TOPICS + topic] = true;
+        Save.set_number(SLOT + "chat" + (who * TOPICS + topic), 1);
+        play(CHAT, [small_talk(who, topic)]);
+    }
+
+    fn meet(dt: number) {
+        Tale.near = -1;
+        for i in 0..5 {
+            if !World.is_active(people[i]) { continue; }
+            let away = rig.transform.position.x - people[i].transform.position.x;
+            // They look up when the pilot is about, and never while being walked past.
+            if abs(away) > 0.3 && abs(away) < 7 { people[i].transform.scale.x = sign(away); }
+            let close = abs(away) < 1.25 && Mine.depth == 0;
+            if close { Tale.near = i; }
+            var news = topic_for(i, true) >= 0;
+            if i == 0 && Tale.ready && Tale.home == 0 { news = Supply.dark == 0; }
+            if Tale.speaking || Mine.depth > 0 { news = false; }
+            var glow = 0;
+            if news { glow = 1; }
+            marks[i].world_text.color.a = glow;
+            marks[i].transform.position.x = people[i].transform.position.x;
+            marks[i].transform.position.y = 1.62 + 0.07 * sin(clock * 4 + i);
+            if news { Ui.set_text(marks[i], "!"); }
+            else { Ui.set_text(marks[i], ""); }
+        }
+    }
+
+    // Low over the ground on the surface, out of the shaft's way below it.
+    fn arrange() {
+        let below = Mine.depth > 0;
+        let narrow = Viewport.aspect < 1.6;
+        var next = 0;
+        if below { next += 1; }
+        if narrow { next += 2; }
+        if Controls.mobile { next += 4; }
+        if next == layout { return; }
+        layout = next;
+        for part in [panel, portrait, title, speech, more] {
+            Ui.set_class(part, "radio", below);
+            Ui.set_class(part, "narrow", narrow);
+        }
+        var high = -0.375;
+        var top = 0.935;
+        // The touch host keeps its tools along the top edge.
+        if Controls.mobile { top = 0.64; }
+        if below { high = top - 0.15; }
+        panel.transform.position.y = high;
+        task.transform.position.y = top;
+        Ui.set_class(task, "narrow", narrow);
+        var next_key = "T   Next";
+        if Controls.mobile { next_key = "Tap"; }
+        Ui.set_text(more, next_key);
+    }
+
+    fn dim(dt: number) {
+        let target = min(1, Supply.dark);
+        if abs(gloom - target) < 0.001 { return; }
+        gloom += clamp(target - gloom, -dt * 0.9, dt * 1.6);
+        let lit = 1 - 0.58 * gloom;
+        for name in ["station", "diner-open", "foundry-open", "oxygen-open", "diner-ruin", "foundry-ruin", "oxygen-ruin"] {
+            World.find(name).sprite.tint = Color(lit, lit, min(1, lit * 1.12));
+        }
+        World.find("horizon-west").sprite.shader_params.y = 1 - lit;
+        World.find("horizon-east").sprite.shader_params.y = 1 - lit;
+    }
+
+    fn update(dt: number) {
+        if Controls.mobile && Viewport.aspect <= 1 { return; }
+        if !caught_up { catch_up(); }
+        clock += dt;
+        // Said straight after a rescue or not at all.
+        shaken -= dt;
+        if rescues != Mine.recovered {
+            rescues = Mine.recovered;
+            shaken = 5;
+        }
+        dim(dt);
+        attend();
+        if Tale.home > 0 && people[LOST].sprite.tint.a < 1 {
+            if people[LOST].sprite.tint.a == 0 { people[LOST].transform.position.x = Tale.landing; }
+            people[LOST].sprite.tint.a = min(1, people[LOST].sprite.tint.a + dt * 0.8);
+        }
+        meet(dt);
+        arrange();
+        // The workshop shares this part of the screen. Wait for it to close.
+        World.set_active(panel, beat >= 0 && !Stock.open);
+        World.set_active(offer, Controls.mobile && beat < 0 && Tale.near >= 0 && !Stock.open);
+        var next_step = "";
+        if !Stock.open && (beat < 0 || Mine.depth == 0) { next_step = goal(); }
+        Ui.set_text(task, next_step);
+        if Stock.open { return; }
+
+        let key = Input.Keyboard.just_pressed("T");
+        // Browsers only unlock audio on a gesture.
+        if key || Mine.depth > 0 || Input.Keyboard.axis("A", "D") != 0 { awake = true; }
+        for i in 0..BEATS {
+            if heard[i] || i == beat || !due(i) { continue; }
+            if beat >= 0 && !(urgent(i) && !urgent(beat)) { continue; }
+            if beat < 0 && breath > 0 { continue; }
+            if Pursuit.phase > 0 && !urgent(i) && i != STRUCK { continue; }
+            play(i, beat_lines(i));
+            return;
+        }
+        if beat >= 0 {
+            if key || Controls.mobile && Ui.is_pressed(World.find("talk-hit")) { advance(); }
+            else { type_out(dt); }
+            return;
+        }
+        breath -= dt;
+        let ask = key || Controls.mobile && Ui.is_pressed(offer);
+        // Hurrying through the last line must not start the next conversation,
+        // least of all with the man at the breaker. Wait for a pause.
+        settled -= dt;
+        if ask && settled > 0 { settled = 0.5; }
+        else if ask && Tale.near >= 0 { talk(Tale.near); }
+    }
+}

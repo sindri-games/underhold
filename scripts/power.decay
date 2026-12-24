@@ -6,6 +6,8 @@ state Supply {
     var spare: number = 8;
     var laying: bool = false;
     var online: number = 0;
+    // Odell can cut the grid for the last climb. Nothing is live until he is told.
+    var dark: number = 0;
 }
 
 // A saved relay and its cable can load in either order. The centre tile
@@ -39,6 +41,7 @@ script Cable {
     var readout: Entity = null;
     var last: number = -1;
     var shortage: number = 0;
+    var was_dark: number = 0;
 
     fn start() {
         rock = World.find("rock");
@@ -49,6 +52,33 @@ script Cable {
         Supply.live = 0;
         Supply.online = 0;
         Supply.laying = false;
+        Supply.dark = 0;
+        if Save.number(SLOT + "home", 0) == 0 { Supply.dark = Save.number(SLOT + "dark", 0); }
+        was_dark = Supply.dark;
+    }
+
+    // Every conductor goes cold at once. Shapes, relays and the log all stay.
+    fn black_out() {
+        let lights = World.find("beacons");
+        for y in 0..HEIGHT {
+            for x in 0..WIDTH {
+                if Grid.tile(lights,x,y) >= 0 { Grid.set_tile(lights,x,y,-1); }
+                let old = wire(x,y);
+                if old >= 16 { Grid.set_tile(this.entity,x,y,old - 16); }
+            }
+        }
+        for y in 0..HEIGHT {
+            for x in 0..WIDTH {
+                if Grid.tile(hardware,x,y) == 0 { beacon(x,y,false); }
+            }
+        }
+        Supply.live = 0;
+        Supply.online = 0;
+    }
+
+    // Power runs back down from the apron through the ordinary queue.
+    fn light_up() {
+        for x in 0..WIDTH { queue(x,0); }
     }
 
     fn wire(x: number, y: number) -> number {
@@ -80,7 +110,8 @@ script Cable {
         if s >= 0 { mask += 4; }
         if w >= 0 { mask += 8; }
         let old = wire(x,y);
-        if old >= 16 || y == 0 || max(max(n,e),max(s,w)) >= 16 {
+        let fed = y == 0 && Supply.dark == 0;
+        if old >= 16 || fed || max(max(n,e),max(s,w)) >= 16 {
             mask += 16;
             if old < 16 {
                 Supply.live += 1;
@@ -122,6 +153,11 @@ script Cable {
     }
 
     fn update(dt: number) {
+        if was_dark != Supply.dark {
+            was_dark = Supply.dark;
+            if was_dark > 0 { black_out(); }
+            else { light_up(); }
+        }
         for i in 0..3 {
             if cursor >= Supply.installed { break; }
             install(Save.number(SLOT + "wire" + cursor,0));
@@ -181,6 +217,7 @@ script Cable {
                 }
             }
         }
+        if Supply.dark > 0 { text = "GRID DOWN    /    Tanks only"; }
         if shortage > 0 { text = "Cable empty    /    2 alloy per 8 m"; }
         Ui.set_text(readout,text);
     }
