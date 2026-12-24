@@ -59,12 +59,15 @@ def bake():
         )
     )
     # Heat and oxygen warnings fade through the corners without hiding ore.
-    fog = Image.new("RGBA", (256, 144))
-    for y in range(144):
-        for x in range(256):
-            radius = ((x - 127.5) / 128) ** 2 + ((y - 71.5) / 72) ** 2
-            fog.putpixel(
-                (x, y),
-                (255, 58, 14, int(165 * max(0, min(1, (radius - 0.48) / 1.42)) ** 2)),
-            )
-    fog.save("art/heat.png")
+    # The echo closes in from the same corners in violet.
+    for name, color, strength in [
+        ("heat", (255, 58, 14), 165),
+        ("dread", (104, 34, 214), 205),
+    ]:
+        fog = Image.new("RGBA", (256, 144))
+        for y in range(144):
+            for x in range(256):
+                radius = ((x - 127.5) / 128) ** 2 + ((y - 71.5) / 72) ** 2
+                edge = max(0, min(1, (radius - 0.48) / 1.42))
+                fog.putpixel((x, y), (*color, int(strength * edge**2)))
+        fog.save(f"art/{name}.png")

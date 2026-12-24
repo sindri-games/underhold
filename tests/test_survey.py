@@ -57,3 +57,36 @@ class Survey(unittest.TestCase):
             self.assertIsNone(cells[(depth - 1) * WIDTH + x])
             self.assertIsNotNone(cells[depth * WIDTH + x])
             self.assertIn(f"X {x-20:+}    {depth} m", menu)
+
+    def test_every_stage_is_affordable(self):
+        """The mountain must hold what the workshop and the town ask for."""
+        import re
+        from tools.geology import deposits
+
+        menu = Path("scripts/workshop.decay").read_text()
+
+        def table(name):
+            return json.loads(
+                re.search(rf"var {name}: List<\w+> = (\[.*?\]);", menu, re.S)[1]
+            )
+
+        stages, labels = table("stages"), table("labels")
+        self.assertEqual(len(labels), 3 * len(stages))
+        cells = survey(SEED)
+        seams = deposits(cells, WIDTH, SEED)
+        held = {"alloy": 0, "quartz": 0, "crystal": 0}
+        for rock, seam in zip(cells, seams):
+            if rock in (4, 5, 6):
+                grade = 1 + (seam == 1)
+                held["alloy"] += (rock - 3) * 2 * grade
+                held["quartz"] += grade * (rock == 5)
+                held["crystal"] += grade * (rock == 6)
+        for kind, town in [("alloy", 28), ("quartz", 1), ("crystal", 1)]:
+            prices = table(kind)
+            self.assertEqual(len(prices), len(labels))
+            for i, label in enumerate(labels):
+                # A stage has a name exactly when it can be reached and costs.
+                sold = i % 3 < stages[i // 3]
+                self.assertEqual(bool(label), sold)
+                self.assertTrue(sold or prices[i] == 0)
+            self.assertLess(sum(prices) + town, held[kind] / 2)

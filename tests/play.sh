@@ -11,21 +11,29 @@ here="$(cd "$(dirname "$0")/.." && pwd)"
 sindri="${1:-$here/../sindri-engine/target/debug/sindri}"
 shots="${2:-$here/tests/shots}"
 mkdir -p "$shots"
-failed=0
+logs="$(mktemp -d)"
+trap 'rm -rf "$logs"' EXIT
+jobs_max="${JOBS:-$(nproc)}"
+names=()
 
+# Runs share nothing, so play several at once. Each keeps its own log, and
+# the summary prints them in the order they are written below.
 run() {
     local name="$1" scene="$2" steps="$3"
+    local log="$logs/${#names[@]}"
+    names+=("$name")
     local slug="${name%%:*}"
     slug="${slug// /-}"
-    echo "== $name"
     # Pictures from `shot` steps are named after the run.
     steps="${steps//shot:/shot:$slug-}"
     steps="$(sed -E "s/(^| )shot( |$)/\1shot:$slug\2/g" <<<"$steps")"
-    if ! "$sindri" play run "$here" --scene "$scene" --track rig --shots "$shots" \
-        --size 960x540 --steps "$steps"; then
-        echo "FAILED: $name"
-        failed=1
-    fi
+    while (($(jobs -rp | wc -l) >= jobs_max)); do wait -n || true; done
+    (
+        if "$sindri" play run "$here" --scene "$scene" --track rig --shots "$shots" \
+            --size 960x540 --steps "$steps" >"$log" 2>&1; then
+            touch "$log.ok"
+        fi
+    ) &
 }
 
 run "station" mine.scene \
@@ -40,8 +48,26 @@ run "rescue" mine.scene \
   "wait:0.2 hold:S wait:0.35 release:S expect:Mine.cargo=2 key:R wait:0.3 expect:Mine.recovered=1 expect:Mine.bank=0 expect:Mine.cargo=0 expect:Mine.cuts=2"
 run "relay" mine.scene \
   "wait:0.2 hold:S wait:0.85 release:S wait:0.3 hold:W wait:1 release:W wait:0.65 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 expect:Mine.relays=1 expect:Mine.bank=0 expect:Mine.refills=0 key:C wait:0.15 expect:Supply.live=0 expect:Supply.online=0 shot:relay hold:W wait:1 release:W wait:0.5 expect:Supply.live=6 expect:Supply.online=1 shot:beacon key:L wait:0.5 expect:Mine.relays=1 expect:Mine.bank=0 hold:S wait:0.3 release:S wait:0.6 key:B wait:0.2 expect:Mine.relays=1 expect:Supply.live=6 expect:Supply.online=1 expect:Mine.refills=1 shot:restored"
+# Two dives open a shaft to 32 m. The third reaches the signal at 40 m.
+shaft="wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:B wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65"
 run "signal" mine.scene \
-  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:B wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=3 shot:deep hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+  "$shaft hold:S wait:4.9 release:S expect:Mine.laden=1 expect:Mine.drain=3 expect:Mine.homeward>9 expect:Mine.homeward<10 shot:deep hold:W wait:7 expect:Pursuit.phase=2 shot:chase wait:2 release:W expect:Mine.decoded=1 expect:Mine.laden=0 expect:Mine.depth=0 expect:Pursuit.phase=0 expect:Pursuit.strikes=0"
+# One moment of hesitation costs a strike and still gets home.
+run "echo" mine.scene \
+  "$shaft hold:S wait:6 release:S expect:Mine.laden=1 expect:Pursuit.phase=1 wait:2 shot:close wait:0.2 expect:Pursuit.strikes=1 hold:W wait:9.5 release:W expect:Mine.decoded=1 expect:Pursuit.strikes=1"
+# Staying below with the signal does not. It returns to its pedestal.
+run "overstayed" mine.scene \
+  "$shaft hold:S wait:12 release:S expect:Pursuit.strikes>1 hold:W wait:9 release:W expect:Mine.decoded=0 expect:Shift.rescues=1 expect:Mine.laden=0 wait:0.5 hold:S wait:4.5 release:S expect:Mine.laden=1"
+# After the ending, waiting in the rift without a live line wakes it again.
+run "haunted" mine.scene \
+  "wait:0.3 set:Mine.tank=2 set:Mine.decoded=1 wait:0.1 place:rig=25.5,-33.4 wait:12 expect:Pursuit.phase=0 expect:Pursuit.unrest>10 wait:3 expect:Pursuit.phase=1 shot:knocks wait:2 expect:Pursuit.strikes=1 expect:Pursuit.phase=0 wait:5 expect:Pursuit.strikes=1 expect:Pursuit.phase=0"
+run "stages" mine.scene \
+  "wait:0.3 set:Mine.bank=100 set:Stock.quartz=9 set:Stock.crystal=9 key:E wait:0.2 key:Digit1 wait:0.1 key:Digit1 wait:0.1 shot:offers key:Digit1 wait:0.1 key:Digit1 wait:0.1 expect:Mine.tank=3 expect:Mine.bank=44 expect:Stock.quartz=6 expect:Stock.crystal=8 key:Digit3 wait:0.1 key:Digit3 wait:0.1 expect:Stock.filter=2 expect:Mine.bank=19 key:Digit2 wait:0.1 key:Digit2 wait:0.1 expect:Stock.cutter=1 expect:Mine.bank=13 key:E wait:0.2 expect:Mine.air_left=120 key:L wait:0.6 expect:Mine.tank=3 expect:Stock.filter=2 expect:Mine.bank=13"
+run "not lost" mine.scene \
+  "wait:0.3 key:R wait:0.3 expect:Shift.rescues=0 expect:Shift.dives=0"
+# The second press is the one that erases. Closing the journal takes it back.
+run "new survey" mine.scene \
+  "wait:0.2 key:J wait:0.1 key:N wait:0.1 key:N wait:0.1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:1.5 release:W wait:0.5 expect:Mine.cuts=4 expect:Shift.dives=1 set:Mine.decoded=1 set:Archive.found=3 wait:0.1 expect:Shift.sealed>1 key:J wait:0.2 shot:complete key:N wait:0.1 key:J wait:0.2 key:J wait:0.1 key:N wait:0.3 expect:Mine.cuts=4 key:N wait:0.6 expect:Mine.cuts=0 expect:Mine.bank=0 expect:Shift.sealed=0 expect:Shift.dives=0 expect:Shift.best>1 shot:fresh"
 run "jump" mine.scene \
   "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
 run "short hop" mine.scene \
@@ -58,8 +84,11 @@ run "lost ore" mine.scene \
   "wait:0.2 hold:S wait:0.85 release:S wait:0.4 key:R wait:0.5 expect:Stock.quartz=0 expect:Mine.bank=0"
 run "uplink" mine.scene \
   "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
+run "touch log" mine.scene \
+  "wait:0.1 set:Controls.mobile=1 set:Shift.seconds=754 set:Mine.decoded=1 set:Archive.found=3 wait:0.2 key:J wait:0.2 click:purchase-4 wait:0.2 expect:Shift.sealed>700 shot click:purchase-4 wait:0.5 expect:Shift.sealed=0 expect:Shift.best>700"
+# A live line cools the suit, carries the signal and keeps the echo away.
 run "cooled" mine.scene \
-  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0"
+  "wait:0.2 hold:S wait:9 release:S hold:W wait:5 release:W key:C wait:0.65 hold:S wait:11 release:S hold:W wait:6 release:W wait:0.65 hold:S wait:11 release:S expect:Mine.drain=1 expect:Supply.live=48 expect:Mine.laden=1 expect:Pursuit.phase=0 shot:grid hold:W wait:8 release:W expect:Mine.decoded=1 expect:Mine.depth=0 expect:Pursuit.strikes=0"
 run "field log" mine.scene \
   "wait:0.3 key:J wait:0.2 key:Digit1 expect:Stock.open=1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:1.25 release:S wait:0.5 shot:recorder hold:A wait:0.44 release:A wait:0.5 expect:Archive.found=1 expect:Supply.spare=12 key:R wait:0.5 key:L wait:0.6 expect:Archive.found=1 expect:Supply.spare=12 key:J wait:0.2 shot:journal"
 # Complete the survey with ordinary inputs. Cross the excavated shaft after
@@ -82,4 +111,14 @@ salvage="hold:A wait:0.18 release:A wait:0.3 hold:S wait:0.4 release:S wait:0.5 
 run "rebuild" mine.scene "$funds $garden $diner $foundry $town $salvage"
 run "unfunded" mine.scene \
   "wait:0.2 hold:D wait:0.74 release:D wait:0.3 key:B wait:0.3 expect:Mine.bank=0 expect:Town.diner=0 expect:Mine.tank=0"
+wait
+failed=0
+for i in "${!names[@]}"; do
+    echo "== ${names[$i]}"
+    cat "$logs/$i"
+    if [[ ! -e "$logs/$i.ok" ]]; then
+        echo "FAILED: ${names[$i]}"
+        failed=1
+    fi
+done
 exit "$failed"

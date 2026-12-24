@@ -14,11 +14,17 @@ state Mine {
     var air_left: number = 45;
     var battery: number = 18;
     var decoded: number = 0;
+    // Whether the signal is aboard, the air a climb home needs, and jets on.
+    var laden: number = 0;
+    var homeward: number = 0;
+    var jetting: number = 0;
 }
 
 shared const SLOT: String = "underhold.731.v1.";
 shared const WIDTH: number = 41;
 shared const HEIGHT: number = 48;
+const SIGNAL_COL: number = 20;
+const SIGNAL_DEPTH: number = 40;
 
 script Rig {
     var rock: Entity = null;
@@ -66,6 +72,17 @@ script Rig {
     var thrust: bool = false;
     var facing: number = 1;
 
+    // The eye eases after the miner and leads into the direction of travel.
+    var eye_x: number = 20.5;
+    var eye_y: number = 0.5;
+    var lead: number = 0;
+    var trauma: number = 0;
+    var debris: Entity = null;
+    var air_mark: Entity = null;
+    var carried: Entity = null;
+    var entry: number = 20;
+    var alerted: bool = false;
+
     fn pose(clip: String, duration: number) {
         Animation.play(this.entity, clip);
         pose_time = duration;
@@ -105,14 +122,28 @@ script Rig {
         telemetry = World.find("telemetry");
         hint = World.find("hint");
         guide = World.find("guide");
+        debris = World.find("debris");
+        air_mark = World.find("air-mark");
+        carried = World.find("carried");
+        Mine.laden = 0;
+        Mine.homeward = 0;
+        Mine.jetting = 0;
         Mine.bank = Save.number(SLOT + "bank", 0);
         Mine.tank = Save.number(SLOT + "tank", 0);
         Mine.decoded = Save.number(SLOT + "decoded", 0);
         Mine.cuts = Save.number(SLOT + "cuts", 0);
         Mine.relays = Save.number(SLOT + "relays", 0);
         load_town();
+        pedestal(Mine.decoded == 0);
         air = capacity();
         power = cell_size();
+    }
+
+    // The signal is on its pedestal, on the pilot's back, or home.
+    fn pedestal(full: bool) {
+        var tile = -1;
+        if full { tile = 1; }
+        Grid.set_tile(hardware, SIGNAL_COL, SIGNAL_DEPTH - 1, tile);
     }
 
     fn capacity() -> number { return 45 + 25 * Mine.tank + 20 * Town.oxygen; }
@@ -205,6 +236,30 @@ script Rig {
         }
     }
 
+    fn jolt(amount: number) { trauma = min(1, max(trauma, amount)); }
+
+    // Throw chips from the cut itself, not from the miner standing beside it.
+    fn chip(x: number, depth: number, stuff: String, count: number) {
+        debris.transform.position.x = x + 0.5;
+        debris.transform.position.y = 0.5 - depth;
+        debris.particles(stuff).emit(count);
+    }
+
+    fn reckon() {
+        Mine.homeward = climb_air(col, Mine.depth, entry);
+    }
+
+    // The echo caught up. It takes air and momentum, never cargo.
+    fn struck() {
+        air -= STOLEN;
+        vy = min(vy, -2);
+        pose("hurt", 0.34);
+        jolt(1);
+        Tally.emit("-" + STOLEN + " s", this.transform.position.x, this.transform.position.y, 3);
+        say("The echo passed through you   /   Lost " + STOLEN + "s of air");
+        Audio.play("echo.wav", 0.8);
+    }
+
     fn say(words: String) {
         notice = words;
         remaining = 2.5;
@@ -216,11 +271,20 @@ script Rig {
             Save.set_number(SLOT + "decoded", 1);
             say("The pulse came from inside Station 01.");
             core = false;
+            jolt(0.6);
+            Audio.play("knocks.wav", 0.8);
         } else if load > 0 { say("Refined cargo   +" + Mine.cargo + " alloy"); }
+        if load > 0 { banked(); }
+        Mine.laden = 0;
+        alerted = false;
         if load > 0 || air < capacity() { Audio.play("dock.wav", 0.5); }
         unload();
         air = capacity();
         power = cell_size();
+    }
+
+    fn banked() {
+        Tally.emit("+" + Mine.cargo + " alloy", this.transform.position.x, this.transform.position.y + 0.3, 4);
     }
 
     fn unload() {
@@ -251,10 +315,14 @@ script Rig {
         load = 0;
         quartz = 0;
         crystal = 0;
+        if core { pedestal(true); }
         core = false;
         Mine.recovered += 1;
+        if Shift.sealed == 0 { Shift.rescues += 1; }
         pose("recover", 0.62);
         dock();
+        clock_out();
+        look_here();
         if salvaged > 0 { say("Diner crew recovered " + salvaged + " alloy"); }
         else { say("Rescued. Cargo lost, relays intact."); }
         Audio.play("alarm.wav", 0.7);
@@ -272,14 +340,16 @@ script Rig {
                 say("Reopened   /   " + site_name(site));
                 return;
             }
-            if Mine.tank > 0 { say("Reserve tank installed"); return; }
+            if Mine.tank > 0 { say("Reserve tank installed   /   See equipment"); return; }
             if Mine.bank < 4 { say("Extract 4 alloy for a reserve tank"); return; }
             Mine.bank -= 4;
             Mine.tank = 1;
             Save.set_number(SLOT + "tank", 1);
             say("Reserve tank installed   +25s");
         } else {
-            if Grid.tile(hardware, col, Mine.depth - 1) >= 0 { return; }
+            // The pedestal has to stay clear for a signal lost on the way up.
+            let reserved = col == SIGNAL_COL && Mine.depth == SIGNAL_DEPTH;
+            if reserved || Grid.tile(hardware, col, Mine.depth - 1) >= 0 { return; }
             if Mine.bank < 6 { say("Extract 6 alloy to build an air relay"); return; }
             Mine.bank -= 6;
             edit(col, Mine.depth - 1, 9);
@@ -298,20 +368,26 @@ script Rig {
             let seam = Grid.tile(strata, x, depth - 1);
             let grade = ore_grade(seam);
             let cost = drill_cost(tile, seam);
-            let duration = 0.24 * max(0.6, cost);
+            var duration = 0.24 * max(0.6, cost);
+            if Stock.cutter > 1 { duration = duration * 0.66; }
             if power < cost { say("Low power   /   Retrace your tunnel to refill"); return; }
             if tile >= 4 && tile <= 6 && load >= hold_size() { say("Hold full   /   Return to surface"); return; }
             if depth > Mine.depth { pose("drill_down", duration); }
             else if depth < Mine.depth { pose("drill_up", duration); }
             else { pose("drill", duration); }
             power -= cost;
-            this.particles.emit(12);
+            chip(x, depth, "rock", 10);
+            jolt(0.16);
             cooldown = duration;
             edit(x, depth - 1, -1);
             if tile == 7 {
-                let loss = 12 - 9 * Stock.filter;
+                var loss = 12;
+                if Stock.filter > 0 { loss = 3; }
                 air -= loss;
                 pose("hurt", 0.34);
+                chip(x, depth, "gas", 26);
+                jolt(0.75);
+                Tally.emit("-" + loss + " s", x + 0.5, 0.5 - depth, 3);
                 say("Gas pocket   /   Lost " + loss + "s of air");
                 Audio.play("alarm.wav", 0.6);
             } else if tile >= 4 && tile <= 6 {
@@ -324,6 +400,10 @@ script Rig {
                 var ore = "Copper";
                 if tile == 5 { ore = "Quartz"; }
                 if tile == 6 { ore = "Crystal"; }
+                if tile == 4 { chip(x, depth, "copper", 14 * grade); }
+                if tile == 5 { chip(x, depth, "quartz", 14 * grade); }
+                if tile == 6 { chip(x, depth, "bloom", 14 * grade); }
+                Tally.emit("+" + yield_value, x + 0.5, 0.5 - depth, tile - 4);
                 if grade == 2 { ore = "Rich " + ore; }
                 say(ore + "   /   Return for " + Mine.cargo + " alloy");
             } else {
@@ -343,16 +423,35 @@ script Rig {
         let previous = Mine.depth;
         Mine.depth = depth;
         if depth == 0 {
-            if previous > 0 { dock(); }
+            if previous > 0 {
+                dock();
+                clock_out();
+            }
+            Mine.homeward = 0;
             return;
+        }
+        if previous == 0 {
+            entry = x;
+            // Written on the way down too. Closing the game abandons the sortie,
+            // and its cuts must not read as a survey from before the clock.
+            if Shift.sealed == 0 {
+                Shift.dives += 1;
+                Save.set_number(SLOT + "dives", Shift.dives);
+            }
         }
         open_cell(x, depth - 1);
         let tile = Grid.tile(hardware, x, depth - 1);
         if tile == 1 && !core && Mine.decoded == 0 {
             pose("scan", 0.8);
             core = true;
-            say("Signal captured   /   Bring it to the surface");
+            Mine.laden = 1;
+            pedestal(false);
+            carried.transform.position.x = x + 0.5;
+            carried.transform.position.y = 0.5 - depth;
+            jolt(0.45);
+            say("Signal captured   /   Something is knocking");
         }
+        reckon();
     }
 
     fn service() {
@@ -362,8 +461,10 @@ script Rig {
         if live {
             air = capacity();
             power = cell_size();
+            alerted = false;
             if Input.Keyboard.is_down("E") && load > 0 {
                 say("Uplink secured   +" + Mine.cargo + " alloy");
+                banked();
                 unload();
                 Audio.play("dock.wav",0.45);
             } else if !supplied {
@@ -383,7 +484,11 @@ script Rig {
         if motion.grounded && vy <= 0 {
             grounded = true;
             grace = 0.10;
-            if vy < -5 && pose_time <= 0 { pose("land", 0.14); }
+            if vy < -5 {
+                if pose_time <= 0 { pose("land", 0.14); }
+                this.particles("dust").emit(floor(-vy));
+                jolt(clamp((-vy - 8) / 16, 0, 0.45));
+            }
             vy = 0;
         }
         for hit in motion.collisions {
@@ -444,7 +549,7 @@ script Rig {
         // a drop should detach grounded boots from the one-way apron.
         let follow_ground = grounded && !thrust && vertical <= 0;
         if thrust {
-            vy = min(8, vy + 54 * dt);
+            vy = min(climb_speed(sheltered()), vy + 54 * dt);
             grounded = false;
         } else {
             vy = max(-15, vy - 26 * dt);
@@ -460,8 +565,47 @@ script Rig {
             if vertical < 0 { drill(col, Mine.depth - 1); }
             else { drill(col + facing, Mine.depth); }
         }
+        Mine.jetting = 0;
+        if thrust {
+            Mine.jetting = 1;
+            this.particles("jet").play();
+        } else { this.particles("jet").stop(); }
+        // Lean into sustained travel: down a shaft, or up against the jets.
+        lead = vy * 0.2;
+        if vertical > 0 && Mine.depth > 0 { lead = min(lead, -1.3); }
         this.transform.scale.x = facing;
         Physics.move_character(this.entity, Vec2(vx * dt, vy * dt), follow_ground);
+    }
+
+    fn aim() -> Vec2 {
+        let pos = this.transform.position;
+        var y = pos.y + clamp(lead, -2.4, 1.6);
+        // The console covers the bottom of the view. Centre what is left.
+        if Mine.depth > 0 { y -= 0.7; }
+        return Vec2(clamp(pos.x + vx * 0.2, 8, 33), clamp(y, -45.6, 0.5));
+    }
+
+    fn look_here() {
+        lead = 0;
+        eye_x = aim().x;
+        eye_y = aim().y;
+    }
+
+    fn watch(dt: number) {
+        let ease = 1 - exp(-8 * dt);
+        eye_x += (aim().x - eye_x) * ease;
+        eye_y += (aim().y - eye_y) * ease;
+        trauma = max(0, trauma - dt * 1.9);
+        let sway = trauma * trauma * 0.34;
+        camera.transform.position.x = eye_x + sway * sin(pulse * 71);
+        camera.transform.position.y = eye_y + sway * sin(pulse * 89 + 1);
+        rift.transform.position.x = 20.5 + (eye_x - 20.5) * 0.72;
+        rift.transform.position.y = min(-9.6, -9.6 + (eye_y + 6) * 0.815);
+    }
+
+    // Too little air left to climb out with a few seconds in hand.
+    fn gasping() -> bool {
+        return Mine.depth > 0 && (air < Mine.homeward + 4 * Mine.drain || air / Mine.drain <= 8);
     }
 
     fn present(dt: number) {
@@ -474,18 +618,28 @@ script Rig {
         }
         lamp.transform.position.x = this.transform.position.x;
         lamp.transform.position.y = this.transform.position.y;
-        camera.transform.position.x = clamp(this.transform.position.x, 8, 33);
-        camera.transform.position.y = clamp(this.transform.position.y, -45, 0.5);
-        rift.transform.position.x = 20.5 + (camera.transform.position.x - 20.5) * 0.72;
-        rift.transform.position.y = min(-8, camera.transform.position.y * 0.89 - 4);
         pulse += dt;
+        watch(dt);
+        carried.sprite.tint.a = Mine.laden;
+        if core {
+            let tug = min(1, dt * 14);
+            let pos = this.transform.position;
+            carried.transform.position.x += (pos.x - facing * 0.42 - carried.transform.position.x) * tug;
+            carried.transform.position.y += (pos.y + 0.5 + 0.06 * sin(pulse * 5) - carried.transform.position.y) * tug;
+        }
         lamp.sprite.tint.a = 0.82 + 0.07 * sin(pulse * 4);
         var danger = (Mine.drain - 1) * 0.3;
-        if air / Mine.drain < 10 { danger = 0.75 + 0.24 * sin(pulse * 7); }
+        if gasping() { danger = 0.75 + 0.24 * sin(pulse * 7); }
         heat.ui_image.tint.a = danger;
+        // The overlay is two units tall. Meet both edges of any screen.
+        heat.transform.scale.x = Viewport.aspect * 2;
         Mine.battery = power;
         Ui.set_fill(air_meter, clamp(air / capacity(), 0, 1));
         Ui.set_fill(cargo_meter, load / hold_size());
+        // The meter spans 0.667 overlay units, starting 0.1065 from its corner.
+        let share = clamp(Mine.homeward / capacity(), 0, 1);
+        air_mark.transform.position.x = 0.1065 + 0.667 * share;
+        air_mark.ui_image.tint.a = clamp(Mine.depth - 3, 0, 1);
         var oxygen = "O2    " + ceil(air) + " s";
         if Mine.drain > 1 { oxygen = "O2   " + ceil(air / Mine.drain) + " s   x" + Mine.drain; }
         Ui.set_text(telemetry, oxygen);
@@ -498,9 +652,9 @@ script Rig {
             if Controls.mobile { command = "Send"; }
             Ui.set_text(hint,command + " cargo   +" + Mine.cargo + " alloy");
         }
-        if air / Mine.drain <= 8 && Mine.depth > 0 {
-            Ui.set_text(hint,"LOW AIR    /    W   Ascend    R   Rescue");
-            if Controls.mobile { Ui.set_text(hint,"LOW AIR    /    Jet up or hold SOS"); }
+        if gasping() {
+            Ui.set_text(hint,"TURN BACK    /    W   Ascend    R   Rescue");
+            if Controls.mobile { Ui.set_text(hint,"TURN BACK    /    Jet up or hold SOS"); }
         }
     }
 
@@ -523,12 +677,17 @@ script Rig {
         cooldown -= dt;
         Mine.drain = drain_rate(Mine.depth, Mine.depth > 0 && Grid.tile(bus,col,Mine.depth-1) >= 16);
         if Mine.depth > 0 {
-            let before = air;
             air -= dt * Mine.drain;
-            if before > 12 * Mine.drain && air <= 12 * Mine.drain { Audio.play("alarm.wav",0.5); }
+            if Shift.sealed == 0 { Shift.seconds += dt; }
+            // One alarm per breath, at the last safe moment to leave.
+            if gasping() && !alerted {
+                alerted = true;
+                Audio.play("alarm.wav",0.5);
+            }
         }
         Mine.air_left = ceil(air);
-        if air <= 0 || Input.Keyboard.just_pressed("R") { recover(); }
+        // Nobody needs rescuing from the station apron.
+        if air <= 0 || Mine.depth > 0 && Input.Keyboard.just_pressed("R") { recover(); }
         else {
             if Input.Keyboard.just_pressed("B") { build(); }
             drive(dt);

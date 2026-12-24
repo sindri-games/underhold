@@ -1,3 +1,5 @@
+shared const THERMAL: number = 31;
+
 // Cost and yield use the same overlay that the player can see.
 shared fn drill_cost(tile: number, seam: number) -> number {
     if seam == 0 { return 0; }
@@ -13,7 +15,31 @@ shared fn ore_grade(seam: number) -> number {
 
 shared fn drain_rate(depth: number, insulated: bool) -> number {
     if insulated { return 1; }
-    if depth >= 39 { return 3; }
-    if depth >= 31 { return 2; }
-    return 1;
+    var rate = 1;
+    if depth >= THERMAL { rate = 2; }
+    if depth >= 39 { rate = 3; }
+    // The second scrubber stage halves whatever the rift adds.
+    if Stock.filter > 1 { rate = (rate + 1) / 2; }
+    return rate;
+}
+
+shared const CLIMB: number = 8;
+const LADEN_CLIMB: number = 5.5;
+
+// The signal is heavy. A live line takes the weight of it.
+shared fn climb_speed(live: bool) -> number {
+    if Mine.laden > 0 && !live { return LADEN_CLIMB; }
+    return CLIMB;
+}
+
+// Air a straight climb up this column will use. Cable already in the column
+// counts. Reaching the column again from a side tunnel is charged as a run.
+shared fn climb_air(col: number, depth: number, entry: number) -> number {
+    let bus = World.find("bus");
+    var need = abs(col - entry) / 5.5 * drain_rate(depth, false);
+    for row in 0..depth {
+        let live = Grid.tile(bus, col, row) >= 16;
+        need += drain_rate(row + 1, live) / climb_speed(live);
+    }
+    return need;
 }
