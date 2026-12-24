@@ -16168,10 +16168,10 @@
           "layer": 3
         },
         "sindri.animation.sprite": {
-          "playing": "idle",
+          "playing": "odell",
           "speed": 1,
           "clips": {
-            "idle": {
+            "odell": {
               "frames": [
                 "odell-0",
                 "odell-1",
@@ -16181,6 +16181,90 @@
                 "odell-5"
               ],
               "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "dot": {
+              "frames": [
+                "dot-0",
+                "dot-1",
+                "dot-2",
+                "dot-3",
+                "dot-4",
+                "dot-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "bram": {
+              "frames": [
+                "bram-0",
+                "bram-1",
+                "bram-2",
+                "bram-3",
+                "bram-4",
+                "bram-5"
+              ],
+              "seconds_per_frame": 0.24,
+              "looping": true
+            },
+            "ilse": {
+              "frames": [
+                "ilse-0",
+                "ilse-1",
+                "ilse-2",
+                "ilse-3",
+                "ilse-4",
+                "ilse-5"
+              ],
+              "seconds_per_frame": 0.26,
+              "looping": true
+            },
+            "sabine": {
+              "frames": [
+                "sabine-0",
+                "sabine-1",
+                "sabine-2",
+                "sabine-3",
+                "sabine-4",
+                "sabine-5"
+              ],
+              "seconds_per_frame": 0.28,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0",
+                "tomas-1",
+                "tomas-2",
+                "tomas-3",
+                "tomas-4",
+                "tomas-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0",
+                "juno-1",
+                "juno-2",
+                "juno-3",
+                "juno-4",
+                "juno-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0",
+                "edda-1",
+                "edda-2",
+                "edda-3",
+                "edda-4",
+                "edda-5"
+              ],
+              "seconds_per_frame": 0.24,
               "looping": true
             }
           }
@@ -16271,10 +16355,22 @@
           "layer": 3
         },
         "sindri.animation.sprite": {
-          "playing": "idle",
+          "playing": "dot",
           "speed": 1,
           "clips": {
-            "idle": {
+            "odell": {
+              "frames": [
+                "odell-0",
+                "odell-1",
+                "odell-2",
+                "odell-3",
+                "odell-4",
+                "odell-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "dot": {
               "frames": [
                 "dot-0",
                 "dot-1",
@@ -16284,6 +16380,78 @@
                 "dot-5"
               ],
               "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "bram": {
+              "frames": [
+                "bram-0",
+                "bram-1",
+                "bram-2",
+                "bram-3",
+                "bram-4",
+                "bram-5"
+              ],
+              "seconds_per_frame": 0.24,
+              "looping": true
+            },
+            "ilse": {
+              "frames": [
+                "ilse-0",
+                "ilse-1",
+                "ilse-2",
+                "ilse-3",
+                "ilse-4",
+                "ilse-5"
+              ],
+              "seconds_per_frame": 0.26,
+              "looping": true
+            },
+            "sabine": {
+              "frames": [
+                "sabine-0",
+                "sabine-1",
+                "sabine-2",
+                "sabine-3",
+                "sabine-4",
+                "sabine-5"
+              ],
+              "seconds_per_frame": 0.28,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0",
+                "tomas-1",
+                "tomas-2",
+                "tomas-3",
+                "tomas-4",
+                "tomas-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0",
+                "juno-1",
+                "juno-2",
+                "juno-3",
+                "juno-4",
+                "juno-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0",
+                "edda-1",
+                "edda-2",
+                "edda-3",
+                "edda-4",
+                "edda-5"
+              ],
+              "seconds_per_frame": 0.24,
               "looping": true
             }
           }
@@ -16374,10 +16542,34 @@
           "layer": 3
         },
         "sindri.animation.sprite": {
-          "playing": "idle",
+          "playing": "bram",
           "speed": 1,
           "clips": {
-            "idle": {
+            "odell": {
+              "frames": [
+                "odell-0",
+                "odell-1",
+                "odell-2",
+                "odell-3",
+                "odell-4",
+                "odell-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "dot": {
+              "frames": [
+                "dot-0",
+                "dot-1",
+                "dot-2",
+                "dot-3",
+                "dot-4",
+                "dot-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "bram": {
               "frames": [
                 "bram-0",
                 "bram-1",
@@ -16386,7 +16578,67 @@
                 "bram-4",
                 "bram-5"
               ],
-              "seconds_per_frame": 0.24000000000000002,
+              "seconds_per_frame": 0.24,
+              "looping": true
+            },
+            "ilse": {
+              "frames": [
+                "ilse-0",
+                "ilse-1",
+                "ilse-2",
+                "ilse-3",
+                "ilse-4",
+                "ilse-5"
+              ],
+              "seconds_per_frame": 0.26,
+              "looping": true
+            },
+            "sabine": {
+              "frames": [
+                "sabine-0",
+                "sabine-1",
+                "sabine-2",
+                "sabine-3",
+                "sabine-4",
+                "sabine-5"
+              ],
+              "seconds_per_frame": 0.28,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0",
+                "tomas-1",
+                "tomas-2",
+                "tomas-3",
+                "tomas-4",
+                "tomas-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0",
+                "juno-1",
+                "juno-2",
+                "juno-3",
+                "juno-4",
+                "juno-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0",
+                "edda-1",
+                "edda-2",
+                "edda-3",
+                "edda-4",
+                "edda-5"
+              ],
+              "seconds_per_frame": 0.24,
               "looping": true
             }
           }
@@ -16477,10 +16729,46 @@
           "layer": 3
         },
         "sindri.animation.sprite": {
-          "playing": "idle",
+          "playing": "ilse",
           "speed": 1,
           "clips": {
-            "idle": {
+            "odell": {
+              "frames": [
+                "odell-0",
+                "odell-1",
+                "odell-2",
+                "odell-3",
+                "odell-4",
+                "odell-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "dot": {
+              "frames": [
+                "dot-0",
+                "dot-1",
+                "dot-2",
+                "dot-3",
+                "dot-4",
+                "dot-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "bram": {
+              "frames": [
+                "bram-0",
+                "bram-1",
+                "bram-2",
+                "bram-3",
+                "bram-4",
+                "bram-5"
+              ],
+              "seconds_per_frame": 0.24,
+              "looping": true
+            },
+            "ilse": {
               "frames": [
                 "ilse-0",
                 "ilse-1",
@@ -16490,6 +16778,54 @@
                 "ilse-5"
               ],
               "seconds_per_frame": 0.26,
+              "looping": true
+            },
+            "sabine": {
+              "frames": [
+                "sabine-0",
+                "sabine-1",
+                "sabine-2",
+                "sabine-3",
+                "sabine-4",
+                "sabine-5"
+              ],
+              "seconds_per_frame": 0.28,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0",
+                "tomas-1",
+                "tomas-2",
+                "tomas-3",
+                "tomas-4",
+                "tomas-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0",
+                "juno-1",
+                "juno-2",
+                "juno-3",
+                "juno-4",
+                "juno-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0",
+                "edda-1",
+                "edda-2",
+                "edda-3",
+                "edda-4",
+                "edda-5"
+              ],
+              "seconds_per_frame": 0.24,
               "looping": true
             }
           }
@@ -16580,10 +16916,58 @@
           "layer": 3
         },
         "sindri.animation.sprite": {
-          "playing": "idle",
+          "playing": "sabine",
           "speed": 1,
           "clips": {
-            "idle": {
+            "odell": {
+              "frames": [
+                "odell-0",
+                "odell-1",
+                "odell-2",
+                "odell-3",
+                "odell-4",
+                "odell-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "dot": {
+              "frames": [
+                "dot-0",
+                "dot-1",
+                "dot-2",
+                "dot-3",
+                "dot-4",
+                "dot-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "bram": {
+              "frames": [
+                "bram-0",
+                "bram-1",
+                "bram-2",
+                "bram-3",
+                "bram-4",
+                "bram-5"
+              ],
+              "seconds_per_frame": 0.24,
+              "looping": true
+            },
+            "ilse": {
+              "frames": [
+                "ilse-0",
+                "ilse-1",
+                "ilse-2",
+                "ilse-3",
+                "ilse-4",
+                "ilse-5"
+              ],
+              "seconds_per_frame": 0.26,
+              "looping": true
+            },
+            "sabine": {
               "frames": [
                 "sabine-0",
                 "sabine-1",
@@ -16593,6 +16977,42 @@
                 "sabine-5"
               ],
               "seconds_per_frame": 0.28,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0",
+                "tomas-1",
+                "tomas-2",
+                "tomas-3",
+                "tomas-4",
+                "tomas-5"
+              ],
+              "seconds_per_frame": 0.2,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0",
+                "juno-1",
+                "juno-2",
+                "juno-3",
+                "juno-4",
+                "juno-5"
+              ],
+              "seconds_per_frame": 0.22,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0",
+                "edda-1",
+                "edda-2",
+                "edda-3",
+                "edda-4",
+                "edda-5"
+              ],
+              "seconds_per_frame": 0.24,
               "looping": true
             }
           }
@@ -16821,6 +17241,60 @@
                 "sabine-1",
                 "sabine-1",
                 "sabine-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "tomas": {
+              "frames": [
+                "tomas-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "tomas-talk": {
+              "frames": [
+                "tomas-1",
+                "tomas-0",
+                "tomas-1",
+                "tomas-1",
+                "tomas-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "juno": {
+              "frames": [
+                "juno-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "juno-talk": {
+              "frames": [
+                "juno-1",
+                "juno-0",
+                "juno-1",
+                "juno-1",
+                "juno-0"
+              ],
+              "seconds_per_frame": 0.09,
+              "looping": true
+            },
+            "edda": {
+              "frames": [
+                "edda-0"
+              ],
+              "seconds_per_frame": 1,
+              "looping": true
+            },
+            "edda-talk": {
+              "frames": [
+                "edda-1",
+                "edda-0",
+                "edda-1",
+                "edda-1",
+                "edda-0"
               ],
               "seconds_per_frame": 0.09,
               "looping": true

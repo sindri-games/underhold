@@ -1,4 +1,4 @@
-// The record of one survey. Counting stops when Sabine is home, so the
+// The record of one survey. Counting stops when the lost one is home, so the
 // finished journal keeps the time it was finished in.
 state Shift {
     var dives: number = 0;
@@ -16,7 +16,7 @@ shared fn load_shift() {
     Shift.rescues = Save.number(SLOT + "rescues", 0);
     Shift.seconds = Save.number(SLOT + "seconds", 0);
     Shift.sealed = Save.number(SLOT + "sealed", 0);
-    Shift.best = Save.number("underhold.best", 0);
+    Shift.best = Save.number(best_key(Claim.number), 0);
     Shift.untimed = Save.number(SLOT + "untimed", 0);
     if Shift.untimed == 0 && Save.number(SLOT + "cuts", 0) > 0 && !Save.has(SLOT + "dives") {
         Shift.untimed = 1;
@@ -38,17 +38,24 @@ shared fn seal() {
     Save.set_number(SLOT + "sealed", Shift.sealed);
     if Shift.untimed == 0 && (Shift.best == 0 || Shift.sealed < Shift.best) {
         Shift.best = Shift.sealed;
-        Save.set_number("underhold.best", Shift.best);
+        Save.set_number(best_key(Claim.number), Shift.best);
     }
 }
 
-// Everything belongs to the slot except the record to beat and the mute key.
-shared fn start_over() {
-    let best = Shift.best;
+// Everything belongs to the slot except the times to beat and the mute key.
+// The ground changes in the same breath, so no old cut can land on new rock.
+shared fn start_over(number: number) {
+    var bests: List<number> = [];
+    for i in FIRST_CLAIM..LAST_CLAIM + 1 { bests.push(Save.number(best_key(i), 0)); }
     let mute = Save.number("underhold.mute", 0);
     Save.clear();
-    Save.set_number("underhold.best", best);
+    for i in 0..bests.length {
+        if bests[i] > 0 { Save.set_number(best_key(FIRST_CLAIM + i), bests[i]); }
+    }
     Save.set_number("underhold.mute", mute);
+    Save.set_number("underhold.survey", number);
+    // Sabine lends her spare tank to every survey after her own.
+    if number > FIRST_CLAIM { Save.set_number(SLOT + "tank", 1); }
     // Shared fields outlive the scene. Left alone, these would complete the
     // new survey on its first frame, before their owners have started.
     Tale.home = 0;

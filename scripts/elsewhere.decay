@@ -1,0 +1,185 @@
+// The claims after Survey 731. Same town, other ground, one more person each.
+// Sabine keeps the radio now, because she can hear them.
+shared fn lost_name() -> String {
+    if Claim.number == 732 { return "Tomas"; }
+    if Claim.number == 733 { return "Juno"; }
+    if Claim.number == 734 { return "Edda"; }
+    return "Sabine";
+}
+
+shared fn lost_surname() -> String {
+    if Claim.number == 732 { return "Reik"; }
+    if Claim.number == 733 { return "Pell"; }
+    if Claim.number == 734 { return "Lind"; }
+    return "Aker";
+}
+
+shared fn them() -> String {
+    if Claim.number == 732 { return "him"; }
+    return "her";
+}
+
+shared fn keeper_name() -> String {
+    if first_claim() { return "Odell"; }
+    return "Sabine";
+}
+
+// One line of each recording, for the field log.
+shared fn tape_note(i: number) -> String {
+    let n = (Claim.number - FIRST_CLAIM) * 3 + i;
+    let notes: List<String> = [
+        "Heard three knocks below the lift.", "Cut power. Knocking continued.", "The echo arrives before I knock.",
+        "The echo knows the tune.", "It whistles the next bar first.", "Pulled my own cable out of the wall.",
+        "Eleven vents. Something counted along.", "It said ten before I did.", "If I never say ten, it has to wait.",
+        "They will build this town everywhere.", "Something knocked. I knocked back.", "The next lamp that stays, I follow."];
+    return notes[n];
+}
+
+shared fn signal_note() -> String {
+    if Claim.number == 732 { return "One line of a song, then silence."; }
+    if Claim.number == 733 { return "Counts to nine and stops."; }
+    if Claim.number == 734 { return "Three knocks, a rest, three knocks."; }
+    return "Source located inside Station 01.";
+}
+
+shared fn elsewhere_lines(beat: number) -> List<String> {
+    let claim = Claim.number;
+    if beat == ARRIVE {
+        if claim == 732 { return [
+            "sabine|Survey 732. Same station, same diner, same foundry. The company only ever drew one town.",
+            "sabine|There was a man whistling, all the time I was under. He never got past the first line. Let's go and get him.",
+            "sabine|Take my spare tank. The mountain's full of long galleries, so mind which way you wander."]; }
+        if claim == 733 { return [
+            "sabine|Survey 733. That's gas you can smell. Buy the scrubber before you buy anything else.",
+            "sabine|Somebody was counting down here. Very carefully, up to nine, and then from one again.",
+            "sabine|The good ore sits behind the vents. Take my spare tank, and don't be greedy until you can afford it."]; }
+        return [
+            "sabine|Survey 734. The oldest claim there is. First station, first town, first person who didn't come up.",
+            "sabine|She knocks properly. Three, a rest, and three. I think I learned it from her, without knowing I had.",
+            "sabine|It's mostly air down there. You'll fall further than you mean to. Take my spare tank."];
+    }
+    if beat == HAUL { return [
+        "sabine|That's a start. The diner's at X +4, same as always. Dot's already got her coat on."]; }
+    if beat == DINER { return [
+        "dot|Same counter, same stools, same leak over booth four. I could run this place asleep, and I have."]; }
+    if beat == FOUNDRY { return [
+        "bram|They even built it with the same crack in the chimney. Fire's lit. Send me something to melt."]; }
+    if beat == GARDEN { return [
+        "ilse|I brought cuttings from home. They've taken already. Breathe in, that's twenty seconds you didn't have."]; }
+    if beat == TAPE {
+        if claim == 732 { return [
+            "tape|Tomas Reik, cable man, first day. Nobody told me the echo down here would know the tune.",
+            "sabine|That's him. He sounds like he's enjoying himself. Give it two more recorders."]; }
+        if claim == 733 { return [
+            "tape|Juno Pell, geology. Eleven vents mapped. I counted them aloud, and something below counted with me.",
+            "sabine|Aloud. To an empty mine. I like her already."]; }
+        return [
+            "tape|Edda Lind. I drew this town on the back of a ration card, and now they tell me they'll build it everywhere.",
+            "sabine|She drew it? Dot's going to have questions about booth four."];
+    }
+    if beat == TAPE + 1 {
+        if claim == 732 { return [
+            "tape|It whistles the next bar before I get there. I've stopped, to see what it does. It hasn't stopped."]; }
+        if claim == 733 { return [
+            "tape|Correction. It is not counting with me. It said ten, and I haven't found the tenth."]; }
+        return [
+            "tape|Something knocked just now. Three times, very politely. I knocked back, which I suspect was a mistake."];
+    }
+    if beat == TAPE + 2 {
+        if claim == 732 { return [
+            "tape|I've pulled my own cable out of the wall. Whoever has the lamp, I'm behind you. Go easy, my knees are bad."]; }
+        if claim == 733 { return [
+            "tape|I have decided not to find the tenth vent. If I never say ten, it has to wait. So do I, apparently.",
+            "sabine|She's holding a door shut with arithmetic."]; }
+        return [
+            "tape|People come past with lamps, and none of them stay. The next one who does, I am going with."];
+    }
+    if beat == RIFT { return [
+        "sabine|The rift's the same everywhere. Hot, thin and rude. Bring a live cable, or be quick."]; }
+    if beat == LIFTED { return [
+        "sabine|It's moving. I know what that looks like from the other side. Come up, love, don't wait for it."]; }
+    if beat == STRUCK { return [
+        "sabine|That's ten seconds of your air. Whoever it is doesn't mean it. Get onto a live cable if you can."]; }
+    if beat == RESCUED { return [
+        "sabine|Got you. I used to hate that line, you know, from the other end. Get your breath. It'll all still be there."]; }
+    if beat == SIGNAL {
+        if claim == 732 { return [
+            "sabine|There it goes. One line of a song, and then it waits for somebody to finish it."]; }
+        if claim == 733 { return [
+            "sabine|Seven, eight, nine. Then nothing. Every time. It's making me want to say it."]; }
+        return [
+            "sabine|That's the knock all the others were answering. She started it, or you did. I've stopped trying to work it out."];
+    }
+    if beat == ANSWER { return [
+        "sabine|All three tapes and the signal. You know how this goes. Come and tell me when, and I'll pull the breaker."]; }
+    if beat == DARK { return [
+        "sabine|Power's off. Below 31 metres, wait for the knocks, then climb. I'll be right here at the top this time."]; }
+    if beat == LIT { return [
+        "sabine|Lights are back. No hurry. Another day makes no difference down there, believe me."]; }
+    if beat == FOLLOW {
+        if claim == 732 { return ["sabine|He's there. I can hear him whistling. Keep ahead of him, he's colder than he knows."]; }
+        if claim == 733 { return ["sabine|That's her, and she's counting your steps. Keep ahead. Bring her up."]; }
+        return ["sabine|Three, a rest, and three. That's her. Stay with her, Wren. Nobody ever has."];
+    }
+    if claim == 732 { return [
+        "tomas|Is that the end of it? I've had that song in my head for six years.",
+        "sabine|How does the rest go?",
+        "tomas|Do you know, I've no idea."]; }
+    if claim == 733 { return [
+        "juno|Ten.",
+        "juno|I've been wanting to say that for three years. Is there a chair?",
+        "sabine|There's a whole diner, or there's a step. Sit wherever you like."]; }
+    return [
+        "edda|Thirty-one years. And you all live in it. The same diner, every time?",
+        "sabine|Every time.",
+        "edda|I only put the diner in because I was hungry.",
+        "sabine|That's everyone I could hear, Wren. It's quiet down there now. Come and listen to it."];
+}
+
+shared fn elsewhere_talk(who: number, topic: number) -> String {
+    let claim = Claim.number;
+    if who == 0 {
+        if topic == 0 {
+            if claim == 732 { return "sabine|The galleries run level, so cable goes a long way in them. Drop one good shaft and work outwards."; }
+            if claim == 733 { return "sabine|Every rich pocket down here has gas around it. It's almost as if somebody minded."; }
+            return "sabine|Watch your drops, and remember which hole you came in by. They all look the same from underneath.";
+        }
+        if topic == 1 { return "sabine|You hear everyone, when you're under. It isn't lonely. That's the worst thing about it."; }
+        if topic == 2 { return "sabine|Odell sends his regards. He's painted the station door. He says people keep knocking on it."; }
+        return "sabine|That's another one up. You're good at this. You get it from me.";
+    }
+    if who == 1 {
+        if topic == 0 { return "dot|People hear there's a diner and walk in off the ice. I don't ask from where."; }
+        if topic == 1 { return "dot|I keep a plate warm for whoever's next. It's only polite."; }
+        if topic == 2 { return "dot|The pie's on the house everywhere, Wren. I checked with the owner. I'm the owner."; }
+        return "dot|Three plates, then asleep in the booth. They always do that, the first night.";
+    }
+    if who == 2 {
+        if topic == 0 { return "bram|Ask Sabine about the rock. Ask me about the drill. Get the diamond edge, if you can run to it."; }
+        if topic == 1 { return "bram|I kept my ticket for that last lift, you know. Eleven years. I finally put it in the furnace."; }
+        if topic == 2 { return "bram|The best seams are all deep. Buy the cargo racks before you go looking for them."; }
+        return "bram|That's one more for the door. I'm casting all their names on it.";
+    }
+    if who == 3 {
+        if topic == 0 { return "ilse|Every garden smells a bit different. They swear to me it's the same moss."; }
+        if topic == 1 { return "ilse|I told you I'd stopped counting. I only did it twice today."; }
+        if topic == 2 { return "ilse|Get the rift lining before you stay down long. It's heat that catches people. Heat and pride."; }
+        return "ilse|New lungs on the tanks tonight. I've turned the lamps up for them.";
+    }
+    if claim == 732 {
+        if topic == 0 { return "tomas|Six years! My sister's going to be unbearable. She always said I'd be late to my own funeral."; }
+        if topic == 1 { return "tomas|I'd whistle you something, but I think I've had enough of it."; }
+        if topic == 2 { return "tomas|You lay a tidy cable, pilot. I'd have gone left at the second gallery, but it's tidy."; }
+        return "tomas|Sabine says there's someone down the next one who won't stop counting. Tell them from me: it passes.";
+    }
+    if claim == 733 {
+        if topic == 0 { return "juno|There were fourteen vents, by the way. I knew all along."; }
+        if topic == 1 { return "juno|I have corrected your map. You're welcome."; }
+        if topic == 2 { return "juno|I would like it noted that I was not lost. I knew exactly where I was. I just couldn't leave."; }
+        return "juno|There's an older claim. Everything I heard down there, I heard being said to someone else first.";
+    }
+    if topic == 0 { return "edda|I'd have drawn a bigger garden, if I'd known how many of them they'd build."; }
+    if topic == 1 { return "edda|You knock very nicely. Who taught you?"; }
+    if topic == 2 { return "edda|I left room for a school. Behind the foundry. I don't suppose anyone noticed."; }
+    return "edda|The first survey's still open, isn't it? Go and see it again. It'll look different from this end.";
+}

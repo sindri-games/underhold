@@ -20,6 +20,8 @@ Everyone at the station is drawn in tools/cast.py on the miner's 64 px grid, wit
 
 Voices are one synthesized syllable each, made in tools/scene.py. Pitch and roughness separate them. The recorder is Sabine's voice with more second partial and more noise.
 
+The people found on later claims share Sabine's grey suit and the violet edge, so they read as the same kind of rescue. The accent patch, the hair and one thing about the face tell them apart: Tomas has a headset and moustache, Juno teal glasses, Edda a white bun and gold glasses. The company built one town many times, so the panorama and facades are meant to be identical everywhere.
+
 While the grid is cut, the town and its skyline drop to about two fifths of their brightness. `art/horizon.wgsl` takes that as a parameter, since it resamples the panorama and never sees the sprite's tint.
 
 ## Debris and tallies

@@ -1,13 +1,14 @@
-// Survey 731, told while the pilot works. Nothing here stops the game: a beat
+// Survey 731, told while the pilot works. Later claims keep their words in
+// elsewhere.decay and share everything else here. Nothing here stops the game: a beat
 // types itself out over the ground on the surface, or over the radio below it.
 // A beat counts as heard on its last line, so an interrupted one plays again.
 state Tale {
-    // Sabine is home. Everything after this is epilogue.
+    // Whoever was lost is home. Everything after this is epilogue.
     var home: number = 0;
     // Whoever is close enough to talk to, or -1.
     var near: number = -1;
     var speaking: bool = false;
-    // Odell has explained the last job and is waiting for the word.
+    // The station has explained the last job and is waiting for the word.
     var ready: bool = false;
     var hauled: bool = false;
     // Asks the workshop panel to open the closing page.
@@ -15,40 +16,40 @@ state Tale {
     var landing: number = 19;
 }
 
-const ARRIVE: number = 0;
-const RADIO: number = 1;
-const HAUL: number = 2;
-const DINER: number = 3;
-const FOUNDRY: number = 4;
-const GARDEN: number = 5;
-const TAPE: number = 6;
-const VIOLET: number = 9;
-const RIFT: number = 10;
-const LIFTED: number = 11;
-const STRUCK: number = 12;
-const RESCUED: number = 13;
-const SIGNAL: number = 14;
-const KNOCK: number = 15;
-const ANSWER: number = 16;
-const FOLLOW: number = 17;
-const HOME: number = 18;
+shared const ARRIVE: number = 0;
+shared const RADIO: number = 1;
+shared const HAUL: number = 2;
+shared const DINER: number = 3;
+shared const FOUNDRY: number = 4;
+shared const GARDEN: number = 5;
+shared const TAPE: number = 6;
+shared const VIOLET: number = 9;
+shared const RIFT: number = 10;
+shared const LIFTED: number = 11;
+shared const STRUCK: number = 12;
+shared const RESCUED: number = 13;
+shared const SIGNAL: number = 14;
+shared const KNOCK: number = 15;
+shared const ANSWER: number = 16;
+shared const FOLLOW: number = 17;
+shared const HOME: number = 18;
 const BEATS: number = 19;
 // These three are started by name, never by the scan.
-const DARK: number = 19;
-const LIT: number = 20;
+shared const DARK: number = 19;
+shared const LIT: number = 20;
 const RETURNING: number = 21;
 const CHAT: number = 22;
 
-const SABINE: number = 4;
+const LOST: number = 4;
 const TOPICS: number = 4;
 const LETTERS: number = 44;
 
 shared fn cast_name(i: number) -> String {
-    if i == 0 { return "Odell"; }
+    if i == 0 { return keeper_name(); }
     if i == 1 { return "Dot"; }
     if i == 2 { return "Bram"; }
     if i == 3 { return "Ilse"; }
-    return "Sabine";
+    return lost_name();
 }
 
 // The grid is down on purpose and the echo is being led, not outrun.
@@ -64,24 +65,25 @@ shared fn bring_home(x: number) {
 
 // One next step, always. The order is a suggestion. Nothing is locked.
 shared fn goal() -> String {
-    if Tale.home > 0 { return "Sabine is home"; }
+    if Tale.home > 0 { return lost_name() + " is home"; }
     if guiding() {
-        if Pursuit.phase > 0 { return "Lead her up to the station"; }
+        if Pursuit.phase > 0 { return "Lead " + them() + " up to the station"; }
         return "Wait for three knocks below 31 m";
     }
-    if Mine.decoded > 0 && Archive.found == 3 { return "Talk to Odell at the station"; }
+    if Mine.decoded > 0 && Archive.found == 3 { return "Talk to " + keeper_name() + " at the station"; }
     if Mine.laden > 0 { return "Carry the signal home"; }
     if !Tale.hauled { return "Dig under the station and bring up ore"; }
     if Town.diner == 0 { return "Reopen the Night Shift Diner    X +4"; }
-    if !recovered_log(0) { return "Run a live cable to the recorder    X -2, 10 m"; }
+    if !recovered_log(0) { return "Run a live cable to the recorder    " + place(0,", "); }
     if Town.foundry == 0 { return "Relight the West Foundry    X -15"; }
-    if !recovered_log(1) { return "Power the second recorder    X +7, 19 m"; }
+    if !recovered_log(1) { return "Power the second recorder    " + place(1,", "); }
     if Town.oxygen == 0 { return "Replant the Oxygen Garden    X +15"; }
-    if !recovered_log(2) { return "Power the last recorder    X +5, 34 m"; }
-    return "Find the signal    X 0, 40 m";
+    if !recovered_log(2) { return "Power the last recorder    " + place(2,", "); }
+    return "Find the signal    " + place(-1,", ");
 }
 
 fn beat_lines(beat: number) -> List<String> {
+    if !first_claim() { return elsewhere_lines(beat); }
     if beat == ARRIVE { return [
         "odell|You'll be the pilot. I'm Odell Strand. I keep the lights on here, and lately that's the whole job.",
         "odell|This town's been shut eleven years. Then last month the old survey line started knocking. Three knocks, from forty metres down.",
@@ -158,8 +160,9 @@ fn beat_lines(beat: number) -> List<String> {
     return finale;
 }
 
-// Four things each. The first is always available and the last needs Sabine.
+// Four things each. The first is always available and the last needs an ending.
 fn small_talk(who: number, topic: number) -> String {
+    if !first_claim() { return elsewhere_talk(who, topic); }
     if who == 0 {
         if topic == 0 { return "odell|The company stopped answering nine years ago. I still send the reports. Somebody ought to know we're here."; }
         if topic == 1 { return "odell|She knocked on that station door every night. Three times. I'd say it's open, and she'd say she knew."; }
@@ -242,8 +245,11 @@ script Narrator {
         for i in 0..5 * TOPICS { told.push(Save.number(SLOT + "chat" + i, 0) > 0); }
         Tale.hauled = heard[HAUL];
         Tale.ready = heard[ANSWER];
-        people[SABINE].transform.position.x = 19;
-        people[SABINE].sprite.tint.a = Tale.home;
+        // Everyone can wear any figure. Dress the two posts that change hands.
+        Animation.play(people[0], keeper_name().lowercase);
+        Animation.play(people[LOST], lost_name().lowercase);
+        people[LOST].transform.position.x = 19;
+        people[LOST].sprite.tint.a = Tale.home;
         World.set_active(panel, false);
         World.set_active(offer, false);
         attend();
@@ -266,6 +272,13 @@ script Narrator {
         caught_up = true;
         if Save.number(SLOT + "told", 0) > 0 { return; }
         Save.set_number(SLOT + "told", 1);
+        if !first_claim() {
+            // Nobody needs the radio explained twice.
+            remember(RADIO);
+            remember(VIOLET);
+            remember(KNOCK);
+            return;
+        }
         if Mine.cuts == 0 { return; }
         for i in 0..ANSWER {
             if i == ARRIVE || i == RADIO || i == HAUL || due(i) { remember(i); }
@@ -327,15 +340,15 @@ script Narrator {
         shown = 0;
         linger = 1.5 + words.length * 0.034;
         var label = who.uppercase;
-        if who == "tape" { label = "RECORDER    /    S. AKER"; }
+        if who == "tape" { label = "RECORDER    /    " + lost_name().slice(0, 1) + ". " + lost_surname().uppercase; }
         Ui.set_text(title, label);
-        Ui.set_class(title, "tape", who == "tape" || who == "sabine");
+        Ui.set_class(title, "tape", who == "tape" || who == lost_name().lowercase);
         Animation.play(portrait, who + "-talk");
         voice = who;
         // A tape needs all of its lines. Anything shorter counts once it starts.
         if line == lines.length - 1 { remember(beat); }
         // Sabine asks for the lights. They come back while she is asking.
-        if beat == HOME && line == 3 { Supply.dark = 0; }
+        if beat == HOME && line == min(3, lines.length - 1) { Supply.dark = 0; }
         reveal();
     }
     var voice: String = "";
@@ -385,10 +398,10 @@ script Narrator {
     }
 
     fn open_topic(who: number, topic: number) -> bool {
-        if topic == 0 || who == SABINE { return here(who); }
+        if topic == 0 || who == LOST { return here(who); }
         if topic == 1 { return Archive.found >= 1; }
         if topic == 2 {
-            if who == 1 { return heard[KNOCK]; }
+            if who == 1 && first_claim() { return heard[KNOCK]; }
             return Archive.found >= 2;
         }
         return Tale.home > 0;
@@ -494,9 +507,9 @@ script Narrator {
         }
         dim(dt);
         attend();
-        if Tale.home > 0 && people[SABINE].sprite.tint.a < 1 {
-            if people[SABINE].sprite.tint.a == 0 { people[SABINE].transform.position.x = Tale.landing; }
-            people[SABINE].sprite.tint.a = min(1, people[SABINE].sprite.tint.a + dt * 0.8);
+        if Tale.home > 0 && people[LOST].sprite.tint.a < 1 {
+            if people[LOST].sprite.tint.a == 0 { people[LOST].transform.position.x = Tale.landing; }
+            people[LOST].sprite.tint.a = min(1, people[LOST].sprite.tint.a + dt * 0.8);
         }
         meet(dt);
         arrange();

@@ -11,6 +11,19 @@ Station 01 has one man left on shift, and he has a spare suit. The survey crew t
 - Restoring a building brings back the person who ran it. Stand beside someone and press **T** to talk. An amber **!** means they have something new to say.
 - The survey is complete when the story is, which takes one more climb after the signal and the logs.
 
+## The other claims
+
+*Mild spoilers.* Survey 731 is the first of four. When it is closed, press **J** and then **N** twice to go on to the next. Each has its own ground, its own three recorders and somebody else who never came up, with Sabine on the radio instead of Odell.
+
+| Survey | Ground | What changes |
+|---|---|---|
+| 731 | Underhold | The first station. Scattered caves, with the signal straight under the lift. |
+| 732 | The Galleries | Long level drives one above another, joined by a few drops. Cable goes a long way. |
+| 733 | The Vents | Solid rock with twice the ore, and most rich pockets are wrapped in gas. Buy the scrubber early. |
+| 734 | The Hollow | More air than rock. Long falls, few walls, and the deepest signal. |
+
+You leave the old tunnels, stores and equipment behind and start with a reserve tank. Each survey keeps its own best time. After 734 the log leads back to 731.
+
 ## First shift
 
 Hold **S** until you cut the quartz at four metres. Release it and fall into the cave below. Hold **W** to fly home and automatically refine the deposits for six alloy. Any point on the surface connects to the station.
@@ -83,6 +96,7 @@ python -m unittest discover -s tests
 ../sindri-engine/target/debug/sindri project check .
 tests/play.sh
 python tests/network.py ../sindri-engine/target/debug/sindri tests/shots
+python tests/claims.py ../sindri-engine/target/debug/sindri tests/shots
 ```
 
 The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assertions. It caches tools by engine commit, checks generated data, runs native play scenarios and captures, packages Linux, exports WebGPU, and drives Chromium through desktop and mobile play, including two simultaneous contacts, touch cancellation, workshop taps and a powered descent. Main publishes to GitHub Pages once both builds pass. Pages needs to use GitHub Actions as the source. See [the workflow](.github/workflows/ci.yml) for the exact web build.
@@ -90,9 +104,9 @@ The workflow adapts VardirHQ's Planet Game at 4cb3b55 and Borough's board assert
 ## Architecture
 
 - [Scene generator](tools/scene.py) bakes a 41 × 48 seeded survey into a Sindri terrain tilemap with separate hardware and shadow layers. The scene is generated, so edit the generator. A tile index identifies a material. Empty cells are passable. Sindri merges solid tiles into collision shapes. The Character 2D controller sweeps the miner against the changing rock, one-way apron and fixed boundaries. Decay integrates gravity and acceleration at the engine simulation step, reads contacts and requests displacement. Grid coordinates drive mining and triggers. Jump requests buffer for 120 ms and remain available for 100 ms after leaving a ledge.
-- [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [Echo](scripts/echo.decay) records the pilot's trail and walks it. [Feedback](scripts/feedback.decay) owns everything cosmetic: floating tallies, the jet and cave beds, and mute. [Shift](scripts/shift.decay) keeps the survey's clock. [Story](scripts/story.decay) holds every line of dialogue, the conditions that start them, and the next step. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
-- Sindri Save keys under `underhold.731.v1.` record the bank, equipment stages, decoded signal, survey clock, counts and an ordered edit log. An equipment key holds the stage reached, so a purchase from an older save reads as stage one. A survey begun before the clock existed is marked untimed and shows no time. The best time and the mute setting sit outside the slot. Each story beat and conversation has a flag, set as its last line starts. A survey dug before the story existed marks the introductions it has outgrown and gets a short recap. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The unchanged survey stays in the scene. Preserve geometry and tile IDs for this slot. Migrate or change the namespace before shipping a different survey.
-- This first slice has one baked seed, three geological regions, a staged workshop, a surface-fed power grid, three restorable buildings, five people and one pursuer. Lifts and a seed chooser remain future work. The complete public demo is a later milestone.
+- [Rig](scripts/rig.decay) owns expeditions, resource processing and persistence. Shared Mine fields expose gameplay state to play runs. [Echo](scripts/echo.decay) records the pilot's trail and walks it. [Feedback](scripts/feedback.decay) owns everything cosmetic: floating tallies, the jet and cave beds, and mute. [Shift](scripts/shift.decay) keeps the survey's clock. [Story](scripts/story.decay) holds the dialogue of the first survey, the conditions that start each conversation, and the next step. [Elsewhere](scripts/elsewhere.decay) holds the words for the later ones. [Claim](scripts/claim.decay) lays their ground. [HUD](scripts/hud.decay) formats status and prompts for [Weave](ui.weave). See [art direction and credits](ART.md).
+- Sindri Save keys under `underhold.731.v1.` record the bank, equipment stages, decoded signal, survey clock, counts and an ordered edit log. An equipment key holds the stage reached, so a purchase from an older save reads as stage one. A survey begun before the clock existed is marked untimed and shows no time. The best time and the mute setting sit outside the slot. Each story beat and conversation has a flag, set as its last line starts. A survey dug before the story existed marks the introductions it has outgrown and gets a short recap. A cut stores the row-major index. A relay adds one map area to that index. Replay applies up to 24 edits per tick before accepting input. The scene always holds Survey 731. `underhold.survey` names a later one, and [Claim](scripts/claim.decay) lays its ground over the scene before any cut is replayed. That number only changes when the slot is cleared, so an edit log never meets other ground. Preserve the geometry and tile IDs of every shipped claim: changing a shape or its seed in [the claim generator](tools/claims.py) breaks saves in progress there.
+- There are four fixed claims, three geological regions, a staged workshop, a surface-fed power grid, three restorable buildings, eight people and one pursuer. To add a claim, give it a shape in `tools/claims.py`, a face in `tools/cast.py`, a voice in `tools/scene.py` and its lines in `scripts/elsewhere.decay`. Lifts and a way to choose a claim directly remain future work. The complete public demo is a later milestone.
 
 ## Visibility
 
@@ -128,15 +142,17 @@ The geology layer is generated independently from the original survey. Cutting a
 
 ## The missing survey crew
 
-Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home as well, then talk to Odell.
+Press **J** at the station for the locations of three silent recorders. Run a live cable through each instrument. You can even lay a branch offline and connect it later. Listen for three knocks when a recording reaches the station. The first site pays eight metres of cable, the second a quartz component, and the last a crystal component. Rescue cannot undo a transmission. Bring the signal home as well, then talk to whoever is keeping the station.
 
-Once the survey is closed, the log also records your dives, rescues and time below ground, next to your best time. Press **N** there to start a new survey, and again to confirm. That erases everything built in the current one and keeps only the best time. On a phone, tap the last line of the log twice.
+Once the survey is closed, the log also records your dives, rescues and time below ground, next to your best time. Press **N** there to go on to the next survey, and again to confirm. That erases everything built in the current one and keeps only the best times. On a phone, tap the last line of the log twice.
 
 Recorder IDs stay fixed across saves. Only the three receipt flags and the rewards are stored. On a change in live cable count, each silent site checks its own grid cell for power. The field log shares the workshop panel and locks out purchases until closed.
 
 ## Regression routes
 
 `tests/play.sh` plays several runs at once, one per processor. Set `JOBS=1` to run them in sequence. The signal, echo and overstayed runs pin the difficulty of the climb: they differ only in how long the miner waits at 40 m. Adjust them together if you change the pace in `scripts/echo.decay` or the climb speeds in `scripts/geology.decay`.
+
+`tests/claims.py` loads every claim in the engine, twice, and compares each tile layer with what ships. The unit tests tie that data to the generator, and check that each claim can pay for the whole workshop and that its recorders and signal stand in open air on solid rock.
 
 Browser tests hear Odell out before they start. In a play run, `key:T` twice per line does the same, and holding other keys works while he talks.
 

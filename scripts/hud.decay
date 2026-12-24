@@ -6,7 +6,7 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
     var zone = "SHALLOW CRUST";
     if Mine.depth >= 19 { zone = "VIOLET FAULT"; }
     if Mine.depth >= 31 { zone = "THERMAL RIFT"; }
-    if Mine.depth == 0 { zone = "UNDERHOLD    /    STATION 01"; }
+    if Mine.depth == 0 { zone = claim_name(Claim.number) + "    /    " + station_name(); }
     else { zone = zone + "    /    " + Mine.depth + " m    /    X " + (col - 20); }
     Ui.set_text(guide, zone);
 
@@ -16,13 +16,13 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
         if Mine.tank > 0 { words = "E   Equipment     /     S   Descend"; }
     }
     if Mine.depth > 0 && Mine.depth < 4 { words = "F Drill    W Jet    Space Wall kick    S Dig"; }
-    if Mine.depth >= 4 && Mine.decoded == 0 { words = "X 0, 40 m    /    B  Relay (6)    R  Rescue"; }
+    if Mine.depth >= 4 && Mine.decoded == 0 { words = place(-1,", ") + "    /    B  Relay (6)    R  Rescue"; }
     if Mine.drain > 1 { words = "Heat drains air   /   C   Run a powered line"; }
     if Controls.mobile {
         words = "Build relay (6)    /    Hold SOS to rescue";
         if Mine.depth == 0 { words = "Hold Dig to descend    /    Jet to return"; }
         else if Mine.depth < 4 { words = "Steer + Drill to tunnel sideways"; }
-        else if Mine.decoded == 0 { words = "Signal   X 0, 40 m    /    Build relay (6)"; }
+        else if Mine.decoded == 0 { words = "Signal   " + place(-1,", ") + "    /    Build relay (6)"; }
         if Mine.drain > 1 { words = "Heat drains air    /    Power a cable"; }
     }
     if core { words = "Take the signal to the surface"; }
@@ -54,10 +54,10 @@ shared fn display(guide: Entity, hint: Entity, col: number, core: bool, remainin
     if Pursuit.phase == 2 { words = "ECHO   " + ceil(Pursuit.gap) + " m behind    /    A live cable stops it"; }
     if guiding() {
         if Mine.depth >= THERMAL && Pursuit.phase == 0 { words = "Stay here    /    Listen"; }
-        if Pursuit.phase == 1 { words = "Three knocks below    /    Climb, and let her follow"; }
+        if Pursuit.phase == 1 { words = "Three knocks below    /    Climb, and be followed"; }
         if Pursuit.phase == 2 {
-            words = "SABINE   " + ceil(Pursuit.gap) + " m behind    /    Stay ahead of her";
-            if Mine.depth == 0 { words = "SABINE   " + ceil(Pursuit.gap) + " m below    /    Wait for her"; }
+            words = lost_name().uppercase + "   " + ceil(Pursuit.gap) + " m behind    /    Stay ahead of " + them();
+            if Mine.depth == 0 { words = lost_name().uppercase + "   " + ceil(Pursuit.gap) + " m below    /    Wait for " + them(); }
         }
     }
     if remaining > 0 && (Pursuit.phase < 2 || remaining > 1.4) { words = notice; }

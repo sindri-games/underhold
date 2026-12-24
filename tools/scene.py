@@ -8,9 +8,9 @@ import wave
 from pathlib import Path
 
 if __package__:
-    from . import shadows, instruments, miner, conduit, geology, recorders, cast
+    from . import shadows, instruments, miner, conduit, geology, recorders, cast, claims
 else:
-    import shadows, instruments, miner, conduit, geology, recorders, cast
+    import shadows, instruments, miner, conduit, geology, recorders, cast, claims
 from PIL import Image
 
 SEED = 731
@@ -137,6 +137,9 @@ def voices():
         "ilse": (292, 0.2, 0.06),
         "sabine": (205, 0.4, 0.03),
         "tape": (205, 1.3, 0.4),
+        "tomas": (140, 0.45, 0.08),
+        "juno": (262, 0.6, 0.02),
+        "edda": (182, 0.8, 0.12),
     }
     for name, (hz, body, breath) in people.items():
         rng = random.Random(name)
@@ -699,7 +702,7 @@ def scene():
                     size=[4 / 3, 4 / 3],
                     layer=3,
                 ),
-                "sindri.animation.sprite": figures[who],
+                "sindri.animation.sprite": dict(playing=who, speed=1, clips=figures),
             },
         )
         # Something they have not said yet.
@@ -935,4 +938,5 @@ def scene():
 if __name__ == "__main__":
     art()
     sounds()
+    claims.bake()
     scene()

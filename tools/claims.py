@@ -1,0 +1,192 @@
+"""Ground beyond Survey 731. Each claim is shaped differently, not just reseeded.
+
+The first survey stays in the scene. The others ship as text in
+scripts/ground.decay and are laid over it when a new survey begins.
+"""
+
+import random
+from pathlib import Path
+
+if __package__:
+    from . import geology, recorders
+else:
+    import geology, recorders
+
+WIDTH, DEPTH = 41, 48
+# One character per cell: nine rocks, counting open air, by four seams.
+LETTERS = "0123456789abcdefghijklmnopqrstuvwxyz"
+BANDS = [(8, 13), (18, 24), (32, 37)]
+CLAIMS = {
+    731: dict(name="UNDERHOLD", signal=(20, 40)),
+    732: dict(name="THE GALLERIES", signal=(9, 42), ore=0.13, gas=0.02),
+    733: dict(name="THE VENTS", signal=(33, 42), ore=0.17, gas=0.015),
+    734: dict(name="THE HOLLOW", signal=(16, 46), ore=0.19, gas=0.03),
+}
+
+
+def carve(cells, x, y, rx, ry):
+    """Open an ellipse, leaving the first three rows and the edges alone."""
+    for cy in range(max(3, y - ry), min(DEPTH - 1, y + ry + 1)):
+        for cx in range(max(1, x - rx), min(WIDTH - 1, x + rx + 1)):
+            if ((cx - x) / (rx + 0.5)) ** 2 + ((cy - y) / (ry + 0.5)) ** 2 <= 1:
+                cells[cy * WIDTH + cx] = None
+
+
+def rock(rng, y, ore, gas):
+    roll = rng.random()
+    if y > 4 and roll < gas:
+        return 7
+    if roll < gas + ore:
+        return rng.randint(4, 5 + (y >= 18))
+    return rng.randrange(2) + 2 * (y >= 18)
+
+
+def galleries(cells, rng):
+    """Long level drives, one above another, with a few drops between them."""
+    for y in range(6, DEPTH - 3, 5):
+        x = rng.randrange(2, 10)
+        while x < WIDTH - 4:
+            run = rng.randrange(7, 16)
+            for cx in range(x, min(WIDTH - 2, x + run)):
+                for cy in (y, y + 1):
+                    cells[cy * WIDTH + cx] = None
+                # A roof fall here and there keeps it from being a corridor.
+                if rng.random() < 0.12:
+                    cells[(y + 1) * WIDTH + cx] = rock(rng, y, 0.5, 0)
+            if rng.random() < 0.5:
+                drop = min(WIDTH - 3, x + rng.randrange(run))
+                for cy in range(y, min(DEPTH - 2, y + 5)):
+                    cells[cy * WIDTH + drop] = None
+            x += run + rng.randrange(3, 7)
+
+
+def vents(cells, rng):
+    """Little open ground. Every rich pocket is wrapped in old gas."""
+    for _ in range(11):
+        carve(cells, rng.randrange(3, 38), rng.randrange(6, 45), 2, 1)
+    for _ in range(26):
+        x, y = rng.randrange(3, WIDTH - 3), rng.randrange(7, DEPTH - 3)
+        for dy in range(-2, 3):
+            for dx in range(-2, 3):
+                reach = abs(dx) + abs(dy)
+                pos = (y + dy) * WIDTH + x + dx
+                if cells[pos] is None or reach > 2:
+                    continue
+                if reach < 2:
+                    cells[pos] = 6 if y >= 18 else 5
+                elif rng.random() < 0.75:
+                    cells[pos] = 7
+
+
+def hollow(cells, rng):
+    """More air than rock. The rest hangs in it."""
+    for y in range(8, DEPTH - 3, 5):
+        for _ in range(3):
+            carve(
+                cells,
+                rng.randrange(4, 37),
+                y + rng.randrange(-2, 3),
+                rng.randrange(4, 8),
+                rng.randrange(2, 4),
+            )
+    for _ in range(30):
+        x, y = rng.randrange(2, WIDTH - 4), rng.randrange(7, DEPTH - 3)
+        for cx in range(x, x + rng.randrange(2, 5)):
+            cells[y * WIDTH + cx] = rock(rng, y, 0.4, 0.05)
+
+
+SHAPES = {732: galleries, 733: vents, 734: hollow}
+
+
+def ground(number):
+    """Returns the cells of a later claim and where its recorders stand."""
+    claim = CLAIMS[number]
+    rng = random.Random(number)
+    cells = [
+        rock(rng, y, claim["ore"], claim["gas"])
+        for y in range(DEPTH)
+        for _ in range(WIDTH)
+    ]
+    SHAPES[number](cells, rng)
+    # The pad is the same everywhere: a first haul straight under the station.
+    for y, tile in enumerate([0, 4, 0, 5]):
+        cells[y * WIDTH + 20] = tile
+    column, depth = claim["signal"]
+    carve(cells, column, depth - 1, 2, 1)
+    cells[depth * WIDTH + column] = 2
+    sites = []
+    for low, high in BANDS:
+        ledges = [
+            (x, y + 1)
+            for y in range(low - 1, high)
+            for x in range(3, WIDTH - 3)
+            if cells[y * WIDTH + x] is None
+            and cells[(y + 1) * WIDTH + x] is not None
+            and abs(x - 20) > 1
+            and all(abs(x - other) > 5 for other, _ in sites)
+        ]
+        sites.append(rng.choice(ledges))
+    return cells, sites
+
+
+def sites(number):
+    return recorders.SITES if number == 731 else ground(number)[1]
+
+
+def encode(cells, seams):
+    text = [
+        LETTERS[(8 if cell is None else cell) * 4 + (0 if seam is None else seam + 1)]
+        for cell, seam in zip(cells, seams)
+    ]
+    return ["".join(text[i : i + WIDTH]) for i in range(0, len(text), WIDTH)]
+
+
+def bake():
+    out = [
+        "// Generated by tools/claims.py. Edit the shapes there, not the letters here.",
+        "// A letter is a rock and a seam: its place in LETTERS is rock * 4 + seam.",
+        f'shared const LETTERS: String = "{LETTERS}";',
+        f"shared const FIRST_CLAIM: number = {min(CLAIMS)};",
+        f"shared const LAST_CLAIM: number = {max(CLAIMS)};",
+        "",
+        "shared fn claim_name(number: number) -> String {",
+        *(
+            f'    if number == {n} {{ return "{c["name"]}"; }}'
+            for n, c in list(CLAIMS.items())[1:]
+        ),
+        f'    return "{CLAIMS[731]["name"]}";',
+        "}",
+        "",
+        "// The signal first, then the three recorders. Column and depth in turn.",
+        "shared fn claim_places(number: number) -> List<number> {",
+    ]
+    for n, claim in reversed(CLAIMS.items()):
+        places = [*claim["signal"], *(v for site in sites(n) for v in site)]
+        line = f"return {places};"
+        out.append(f"    if number == {n} {{ {line} }}" if n != 731 else f"    {line}")
+    out += ["}", "", "shared fn claim_rows(number: number) -> List<String> {"]
+    for n in list(CLAIMS)[1:]:
+        cells, _ = ground(n)
+        rows = encode(cells, geology.deposits(cells, WIDTH, n))
+        body = ",\n".join(f'        "{row}"' for row in rows)
+        out.append(f"    if number == {n} {{ return [\n{body}]; }}")
+    out += ["    return [];", "}", ""]
+    Path("scripts/ground.decay").write_text("\n".join(out))
+
+
+if __name__ == "__main__":
+    for number in list(CLAIMS)[1:]:
+        cells, places = ground(number)
+        print(number, CLAIMS[number], places)
+        marks = {(d - 1) * WIDTH + x: "R" for x, d in places}
+        x, d = CLAIMS[number]["signal"]
+        marks[(d - 1) * WIDTH + x] = "S"
+        for y in range(DEPTH):
+            row = range(y * WIDTH, (y + 1) * WIDTH)
+            print(
+                f"{y + 1:2}",
+                "".join(
+                    marks.get(i, "." if cells[i] is None else "##%%coXv"[cells[i]])
+                    for i in row
+                ),
+            )

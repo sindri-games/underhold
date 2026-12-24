@@ -23,8 +23,6 @@ state Mine {
 shared const SLOT: String = "underhold.731.v1.";
 shared const WIDTH: number = 41;
 shared const HEIGHT: number = 48;
-const SIGNAL_COL: number = 20;
-const SIGNAL_DEPTH: number = 40;
 
 script Rig {
     var rock: Entity = null;
@@ -143,7 +141,7 @@ script Rig {
     fn pedestal(full: bool) {
         var tile = -1;
         if full { tile = 1; }
-        Grid.set_tile(hardware, SIGNAL_COL, SIGNAL_DEPTH - 1, tile);
+        Grid.set_tile(hardware, Claim.signal_col, Claim.signal_depth - 1, tile);
     }
 
     fn capacity() -> number { return 45 + 25 * Mine.tank + 20 * Town.oxygen; }
@@ -269,7 +267,8 @@ script Rig {
         if core {
             Mine.decoded = 1;
             Save.set_number(SLOT + "decoded", 1);
-            say("The pulse came from inside Station 01.");
+            if first_claim() { say("The pulse came from inside Station 01."); }
+            else { say("Signal secured   /   It has gone quiet"); }
             core = false;
             jolt(0.6);
             Audio.play("knocks.wav", 0.8);
@@ -348,7 +347,7 @@ script Rig {
             say("Reserve tank installed   +25s");
         } else {
             // The pedestal has to stay clear for a signal lost on the way up.
-            let reserved = col == SIGNAL_COL && Mine.depth == SIGNAL_DEPTH;
+            let reserved = col == Claim.signal_col && Mine.depth == Claim.signal_depth;
             if reserved || Grid.tile(hardware, col, Mine.depth - 1) >= 0 { return; }
             if Mine.bank < 6 { say("Extract 6 alloy to build an air relay"); return; }
             Mine.bank -= 6;

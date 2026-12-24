@@ -65,9 +65,14 @@ run "stages" mine.scene \
   "wait:0.3 set:Mine.bank=100 set:Stock.quartz=9 set:Stock.crystal=9 key:E wait:0.2 key:Digit1 wait:0.1 key:Digit1 wait:0.1 shot:offers key:Digit1 wait:0.1 key:Digit1 wait:0.1 expect:Mine.tank=3 expect:Mine.bank=44 expect:Stock.quartz=6 expect:Stock.crystal=8 key:Digit3 wait:0.1 key:Digit3 wait:0.1 expect:Stock.filter=2 expect:Mine.bank=19 key:Digit2 wait:0.1 key:Digit2 wait:0.1 expect:Stock.cutter=1 expect:Mine.bank=13 key:E wait:0.2 expect:Mine.air_left=120 key:L wait:0.6 expect:Mine.tank=3 expect:Stock.filter=2 expect:Mine.bank=13"
 run "not lost" mine.scene \
   "wait:0.3 key:R wait:0.3 expect:Shift.rescues=0 expect:Shift.dives=0"
-# The second press is the one that erases. Closing the journal takes it back.
+# The second press is the one that leaves. Closing the journal takes it back.
+# The next survey is other ground, with Sabine's spare tank already aboard.
 run "new survey" mine.scene \
-  "wait:0.2 key:J wait:0.1 key:N wait:0.1 key:N wait:0.1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:1.5 release:W wait:0.5 expect:Mine.cuts=4 expect:Shift.dives=1 set:Mine.decoded=1 set:Archive.found=3 wait:0.1 expect:Shift.sealed=0 set:Tale.home=1 wait:0.1 expect:Shift.sealed>1 key:J wait:0.2 shot:complete key:N wait:0.1 key:J wait:0.2 key:J wait:0.1 key:N wait:0.3 expect:Mine.cuts=4 key:N wait:0.6 expect:Mine.cuts=0 expect:Mine.bank=0 expect:Shift.sealed=0 expect:Shift.dives=0 expect:Shift.best>1 expect:Tale.home=0 shot:fresh"
+  "wait:0.2 key:J wait:0.1 key:N wait:0.1 key:N wait:0.1 key:J hold:S wait:0.85 release:S wait:0.4 hold:W wait:1.5 release:W wait:0.5 expect:Mine.cuts=4 expect:Shift.dives=1 set:Mine.decoded=1 set:Archive.found=3 wait:0.1 expect:Shift.sealed=0 set:Tale.home=1 wait:0.1 expect:Shift.sealed>1 key:J wait:0.2 shot:complete key:N wait:0.1 key:J wait:0.2 key:J wait:0.1 key:N wait:0.3 expect:Mine.cuts=4 key:N wait:0.6 expect:Mine.cuts=0 expect:Mine.bank=0 expect:Shift.sealed=0 expect:Shift.dives=0 expect:Shift.best=0 expect:Tale.home=0 expect:Claim.number=732 expect:Mine.tank=1 wait:0.6 shot:fresh"
+# Round every claim and back to the first, where the time to beat has waited.
+sealed="set:Mine.decoded=1 set:Archive.found=3 set:Tale.home=1 wait:0.2 key:J wait:0.2 key:N wait:0.1 key:N wait:0.6"
+run "every claim" mine.scene \
+  "wait:0.2 set:Shift.seconds=754 $sealed expect:Claim.number=732 set:Shift.seconds=300 $sealed expect:Claim.number=733 $sealed expect:Claim.number=734 $sealed expect:Claim.number=731 expect:Shift.best>753 expect:Shift.best<756 expect:Mine.tank=0 set:Shift.seconds=900 $sealed expect:Claim.number=732 expect:Shift.best>299 expect:Shift.best<302"
 run "jump" mine.scene \
   "wait:0.3 hold:Space wait:0.3 expect:rig.y>2 shot:apex release:Space wait:0.8 expect:rig.y<0.53 expect:rig.y>0.47 hold:D wait:0.4 release:D expect:rig.x>22 wait:0.3 expect:rig.x<23"
 run "short hop" mine.scene \
@@ -85,7 +90,7 @@ run "lost ore" mine.scene \
 run "uplink" mine.scene \
   "wait:0.2 key:C hold:S wait:0.85 release:S wait:0.4 hold:W wait:2 release:W wait:0.6 key:C hold:S wait:0.3 release:S wait:0.6 key:B wait:0.3 hold:S wait:0.1 release:S wait:0.6 expect:Mine.cargo=2 hold:E hold:W wait:0.3 release:W release:E wait:0.2 expect:Mine.bank=2 key:R wait:0.5 expect:Mine.bank=2"
 run "touch log" mine.scene \
-  "wait:0.1 set:Controls.mobile=1 set:Shift.seconds=754 set:Mine.decoded=1 set:Archive.found=3 set:Tale.home=1 wait:0.2 key:J wait:0.2 click:purchase-4 wait:0.2 expect:Shift.sealed>700 shot click:purchase-4 wait:0.5 expect:Shift.sealed=0 expect:Shift.best>700"
+  "wait:0.1 set:Controls.mobile=1 set:Shift.seconds=754 set:Mine.decoded=1 set:Archive.found=3 set:Tale.home=1 wait:0.2 key:J wait:0.2 click:purchase-4 wait:0.2 expect:Shift.sealed>700 shot click:purchase-4 wait:0.5 expect:Shift.sealed=0 expect:Claim.number=732"
 tap() { local i; for ((i = 0; i < $1; i++)); do printf 'click:%s wait:0.12 ' "$2"; done; }
 run "touch talk" mine.scene \
   "wait:0.1 set:Controls.mobile=1 wait:0.4 expect:Tale.speaking=1 $(tap 6 talk-hit) wait:0.8 expect:Tale.speaking=0 hold:A wait:0.4 release:A wait:0.6 expect:Tale.near=0 shot:offer click:talk-offer wait:0.3 expect:Tale.speaking=1 wait:0.6 shot:talking"
@@ -112,6 +117,10 @@ run "campaign" mine.scene "$west $east $rift $carbide $centre $last $blackout $v
 # Talking never holds the miner. T finishes a line, then moves to the next.
 run "opening" mine.scene \
   "wait:1 expect:Tale.speaking=1 shot:odell key:T wait:0.2 expect:Tale.speaking=1 hold:S wait:0.85 release:S wait:0.4 expect:Mine.depth=6 expect:Tale.speaking=1 shot:radio $(talk 12) expect:Tale.speaking=0 hold:W wait:1.5 release:W wait:1 expect:Tale.speaking=1 $(talk 6) expect:Tale.hauled=1 key:L wait:1 expect:Tale.speaking=0 expect:Tale.hauled=1"
+# The same ending on other ground, dug by hand, with someone else following.
+deep="set:Stock.cutter=2 set:Stock.capacitor=3 set:Stock.filter=2 set:Mine.tank=3 hold:S wait:13 release:S hold:W wait:7 release:W wait:0.65 hold:S wait:13 release:S hold:W wait:10 release:W wait:1"
+run "next claim" mine.scene \
+  "wait:0.2 $sealed expect:Claim.number=732 $deep expect:Mine.depth=0 set:Mine.decoded=1 set:Archive.found=3 $(talk 44) wait:7 expect:Tale.ready=1 expect:Tale.speaking=0 hold:A wait:0.4 release:A wait:0.6 expect:Tale.near=0 key:T wait:1.5 expect:Supply.dark=1 $(talk 8) hold:D wait:0.42 release:D wait:0.4 hold:S wait:3.6 release:S wait:3.2 expect:Pursuit.phase=1 hold:W wait:3 shot:led wait:5.5 release:W expect:Mine.depth=0 wait:5.5 expect:Tale.home=1 expect:Pursuit.strikes=0 expect:Shift.rescues=0 shot:reunion $(talk 12) wait:3 expect:Supply.dark=0 expect:Stock.open=1 shot:closed"
 # The grid can be put back, and a rescue breaks the trail she was following.
 run "called off" mine.scene \
   "$shaft $(talk 30) set:Mine.decoded=1 set:Archive.found=3 wait:0.6 $(talk 30) wait:1 expect:Tale.ready=1 hold:A wait:0.4 release:A wait:0.6 key:T wait:0.3 expect:Supply.dark=1 $(talk 9) expect:Supply.dark=1 wait:0.8 key:T wait:0.3 expect:Supply.dark=0 $(talk 5) wait:0.8 key:T wait:0.3 expect:Supply.dark=1 $(talk 5) hold:D wait:0.42 release:D wait:0.4 hold:S wait:3.2 release:S wait:3.4 expect:Pursuit.phase=1 hold:W wait:3 release:W expect:Pursuit.phase=2 key:R wait:0.5 expect:Pursuit.phase=0 wait:6 expect:Tale.home=0 expect:Mine.depth=0 key:L wait:0.8 expect:Supply.dark=1 expect:Tale.ready=1"

@@ -18,8 +18,14 @@ CAST = {
     "bram": ("#d79a75", "#a4603f", "#a8431c", "#e2722e", "#5b3a2a", "#8a5a3c", "#ffcb5c"),
     "ilse": ("#e0b08c", "#ab7355", "#7c8794", "#c3ccd2", "#2f6b52", "#4f9c74", "#c8f06a"),
     "sabine": ("#94573a", "#663526", "#565160", "#96909c", "#8f9db0", "#dfe7ee", "#c99bff"),
+    # One from each later claim. They all come up in the same grey suit.
+    "tomas": ("#e3b896", "#b07d5c", "#6b4a2c", "#a0733f", "#8f9db0", "#dfe7ee", "#ff8f5c"),
+    "juno": ("#c98d62", "#93603c", "#17161f", "#3d3a55", "#8f9db0", "#dfe7ee", "#5ce0c8"),
+    "edda": ("#f0cdb2", "#bd8f75", "#e4e2dc", "#ffffff", "#8f9db0", "#dfe7ee", "#ffd75c"),
 }
-FACES = ["odell", "dot", "bram", "ilse", "tape", "sabine"]
+# Everyone who was lost wears a survey suit and keeps the violet a while.
+LOST = ["sabine", "tomas", "juno", "edda"]
+FACES = ["odell", "dot", "bram", "ilse", "tape", *LOST]
 
 
 def pen(im):
@@ -154,9 +160,21 @@ def figure(name, i):
             box(x, hy - 3, 8, 7, STEEL, INK, 3)
             box(x + 2, hy - 1, 4, 3, accent)
     else:
+        if name == "juno":
+            box(17, hy + 1, 8, 17, hair, INK, 4)
+        if name == "edda":
+            box(17, hy - 7, 13, 11, hair, INK, 5)
         box(22, hy - 3, 21, 8, hair, INK, 4)
         box(22, hy + 2, 6, 9, hair, None, 2)
         box(26, hy - 2, 10, 2, shine)
+        if name == "tomas":
+            d.arc((20, hy - 6, 44, hy + 16), 180, 330, STEEL, 2)
+            box(21, hy + 5, 6, 8, "#1b2133", INK, 2)
+            box(23, hy + 7, 2, 3, accent)
+            box(35, hy + 11, 8, 2, hair)
+        if name in ("juno", "edda"):
+            for x in (31, 37):
+                box(x, hy + 7, 6, 5, None, accent, 1)
         box(20, hy + 15, 25, 5, SILVER, INK, 2)
         box(22, hy + 16, 14, 1, WHITE)
     return im
@@ -235,13 +253,21 @@ def portrait(name, talking):
     if name == "dot":
         box(13, 0, 28, 22, hair, INK, 10)
         box(18, 2, 12, 5, shine, None, 3)
+    if name == "juno":
+        box(6, 14, 20, 34, hair, INK, 8)
+        box(8, 18, 5, 22, shine, None, 2)
+    if name == "edda":
+        box(5, 1, 25, 22, hair, INK, 10)
+        box(9, 4, 13, 5, shine, None, 2)
+        d.arc((8, 5, 26, 20), 20, 170, "#b9b6ae", 2)
     if name == "ilse":
         box(11, 7, 42, 44, coat, INK, 16)
         box(14, 10, 9, 32, light, None, 6)
     box(26, 40, 13, 12, shade, INK, 3)
     box(16, 12, 33, 35, skin, INK, 11)
     box(18, 28, 8, 15, shade, None, 5)
-    box(33, 30, 14, 5, {"dot": "#b06a48", "sabine": "#a96647"}.get(who, "#e2a987"), None, 2)
+    warm = {"dot": "#b06a48", "sabine": "#a96647", "juno": "#d99a72", "tomas": "#f0a58c"}
+    box(33, 30, 14, 5, warm.get(who, "#e2a987"), None, 2)
     # Eyes, brow, nose, mouth.
     for x in (29, 40):
         box(x, 25, 6, 5, WHITE, INK)
@@ -318,16 +344,27 @@ def portrait(name, talking):
         box(20, 8, 20, 3, shine, None, 1)
         d.line((42, 12, 46, 18), shine, 2)
         lips()
-        # Eleven years of one crease, and the visor's violet still on her.
+        if who == "tomas":
+            d.arc((11, 3, 54, 44), 180, 345, STEEL, 3)
+            box(10, 23, 11, 15, "#1b2133", INK, 4)
+            box(13, 27, 5, 7, accent, None, 2)
+            # A moustache that has had six years to itself.
+            box(29, 34, 18, 4, hair, INK, 1)
+            box(31, 35, 9, 1, shine)
+        if who in ("juno", "edda"):
+            for x in (27, 38):
+                d.rounded_rectangle((x, 22, x + 10, 32), 2, None, accent)
+            d.line((37, 26, 38, 26), accent)
+        # Years of one crease, and the visor's violet still on the cheek.
         d.line((30, 32, 34, 32), shade)
         d.line((42, 32, 46, 32), shade)
-        d.line((48, 24, 48, 38), accent)
+        d.line((48, 24, 48, 38), "#c99bff")
         d.line((49, 27, 49, 35), "#e6ccff")
     return im
 
 
 def bake():
-    """Returns the sprite and portrait animation components."""
+    """Returns the idle clips by name, and the portrait animation component."""
 
     def sheet(path, columns, rows, cells):
         image = Image.new("RGBA", (columns * 64, rows * 64))
@@ -356,17 +393,12 @@ def bake():
         len(FACES),
         [(f"{who}-{s}", portrait(who, s)) for who in FACES for s in (0, 1)],
     )
+    # Each post can wear anyone, since later claims change who stands where.
     figures = {
         who: dict(
-            playing="idle",
-            speed=1,
-            clips=dict(
-                idle=dict(
-                    frames=[f"{who}-{i}" for i in range(FRAMES)],
-                    seconds_per_frame=0.2 + 0.02 * n,
-                    looping=True,
-                )
-            ),
+            frames=[f"{who}-{i}" for i in range(FRAMES)],
+            seconds_per_frame=round(0.2 + 0.02 * (n % 5), 2),
+            looping=True,
         )
         for n, who in enumerate(CAST)
     }

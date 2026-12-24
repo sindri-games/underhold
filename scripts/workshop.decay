@@ -26,8 +26,6 @@ script Workshop {
     var offers: List<Entity> = [];
     var journal: bool = false;
     var heading: Entity = null;
-    var sites: List<String> = ["X -2    10 m", "X +7    19 m", "X +5    34 m"];
-    var tapes: List<String> = ["Heard three knocks below the lift.", "Cut power. Knocking continued.", "The echo arrives before I knock."];
     var panel: Entity = null;
     var balance: Entity = null;
     var footer: Entity = null;
@@ -59,6 +57,8 @@ script Workshop {
     }
 
     fn start() {
+        // The first script to start. Everyone after it reads the ground it lays.
+        stake_claim();
         heading = World.find("heading");
         panel = World.find("workshop");
         balance = World.find("balance");
@@ -92,10 +92,18 @@ script Workshop {
 
     // Where everyone ended up. A building left in ruins has nobody in it.
     fn epilogue() {
-        Ui.set_text(heading,"SURVEY 731    /    CLOSED");
+        Ui.set_text(heading,"SURVEY " + Claim.number + "    /    CLOSED");
         Ui.set_text(balance,record());
-        let fates: List<String> = ["Home", "Off shift, for once", "Never came back", "Never came back", "Never came back"];
-        var names: List<String> = ["Sabine Aker", "Odell Strand", "Dot    /    Night Shift Diner", "Bram    /    West Foundry", "Ilse    /    Oxygen Garden"];
+        var keeping = "Off shift, for once";
+        var keeper = "Odell Strand";
+        var absent = "Never came back";
+        if !first_claim() {
+            keeper = "Sabine Aker";
+            keeping = "Still listening";
+            absent = "Stayed shut";
+        }
+        let fates: List<String> = ["Home", keeping, absent, absent, absent];
+        var names: List<String> = [lost_name() + " " + lost_surname(), keeper, "Dot    /    Night Shift Diner", "Bram    /    West Foundry", "Ilse    /    Oxygen Garden"];
         for i in 0..5 {
             var fate = fates[i];
             if i == 2 && Town.diner > 0 { fate = "Open all night"; }
@@ -105,47 +113,48 @@ script Workshop {
             Ui.set_text(costs[i],fate);
         }
         confirming = false;
-        message("N   Start a new survey      J   Return to the station","Tap the last line for a new survey");
+        message("N   Go on to survey " + next_claim() + "      J   Return to the station","Tap the last line for survey " + next_claim());
     }
 
     fn logbook() {
-        Ui.set_text(heading,"SURVEY 731    /    FIELD LOG");
+        Ui.set_text(heading,"SURVEY " + Claim.number + "    /    FIELD LOG");
         if Shift.sealed > 0 { Ui.set_text(balance,record()); }
         else { Ui.set_text(balance,goal()); }
         for i in 0..3 {
             var line = "Recorder " + (i+1) + "   /   Silent";
-            if recovered_log(i) { line = tapes[i]; }
+            if recovered_log(i) { line = tape_note(i); }
             Ui.set_text(rows[i],line);
-            Ui.set_text(costs[i],sites[i]);
+            Ui.set_text(costs[i],place(i,"    "));
         }
         var signal = "Bring the gold signal home";
-        if Mine.decoded > 0 { signal = "Source located inside Station 01."; }
+        if Mine.decoded > 0 { signal = signal_note(); }
         Ui.set_text(rows[3],signal);
-        Ui.set_text(costs[3],"X 0    40 m");
+        Ui.set_text(costs[3],place(-1,"    "));
         var ending = "Awaiting all three logs and signal";
-        var place = "Station 01";
+        var where = "At the station";
         if Mine.decoded > 0 && Archive.found == 3 { ending = "Three knocks. From inside your helmet."; }
+        if Mine.decoded > 0 && Archive.found == 3 && !first_claim() { ending = "Waiting for a lamp to follow."; }
         if Tale.home > 0 {
-            ending = "She was right behind me.";
-            place = "X 0    0 m";
+            ending = lost_name() + " was right behind me.";
+            where = "Home";
         }
         Ui.set_text(rows[4],ending);
-        Ui.set_text(costs[4],place);
+        Ui.set_text(costs[4],where);
         confirming = false;
-        if Shift.sealed > 0 { message("N   Start a new survey      M   Sound      J   Return","Tap the last line for a new survey"); }
+        if Shift.sealed > 0 { message("N   Go on to survey " + next_claim() + "      M   Sound      J   Return","Tap the last line for survey " + next_claim()); }
         else { message("C   Lay cable as you move      M   Sound      J   Return","Lay cable as you move"); }
     }
 
-    // Two deliberate presses. Everything built in this survey goes with it.
+    // Two deliberate presses. Everything built in this survey stays behind.
     fn new_survey() {
         if Shift.sealed == 0 { return; }
-        if confirming { start_over(); return; }
+        if confirming { start_over(next_claim()); return; }
         confirming = true;
-        message("Erase this survey?      N   Confirm      J   Keep it","Tap the last line again to erase it");
+        message("Leave these tunnels for good?      N   Leave      J   Stay","Tap the last line again to leave for good");
     }
 
     fn render() {
-        Ui.set_text(heading,"STATION 01     /     EQUIPMENT");
+        Ui.set_text(heading,station_name() + "     /     EQUIPMENT");
         Ui.set_text(balance,"STORES      " + Mine.bank + " alloy      " + Stock.quartz + " quartz      " + Stock.crystal + " crystal");
         for i in 0..5 {
             let next = offer(i);
